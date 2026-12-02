@@ -145,6 +145,7 @@ function isOAuthConfigured() {
 
 export function createOAuthLoginHandler() {
   return async (c: Context) => {
+    c.header("Cache-Control", "no-store");
     if (!isOAuthConfigured()) {
       return c.json({ error: "ChatGPT sign-in is not configured." }, 503);
     }
@@ -175,7 +176,6 @@ export function createOAuthLoginHandler() {
       ...getOAuthCookieOptions(c.req.raw.headers),
       maxAge: OAuthState.maxAgeSeconds,
     });
-    c.header("Cache-Control", "no-store");
     return c.redirect(authorizeUrl.toString(), 302);
   };
 }
@@ -200,6 +200,7 @@ export async function authenticateRequest(headers: Headers) {
 
 export function createOAuthCallbackHandler() {
   return async (c: Context) => {
+    c.header("Cache-Control", "no-store");
     const code = c.req.query("code");
     const state = c.req.query("state");
     const error = c.req.query("error");
@@ -275,7 +276,6 @@ export function createOAuthCallbackHandler() {
         maxAge: Session.maxAgeMs / 1000,
       });
 
-      c.header("Cache-Control", "no-store");
       return c.redirect("/", 302);
     } catch (callbackError) {
       console.error("[OpenAI OAuth] Callback failed", callbackError);
