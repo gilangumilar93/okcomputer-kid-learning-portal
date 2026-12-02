@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { onAuthStateChanged, type User as FirebaseUser } from "firebase/auth";
 import { trpc } from "@/providers/trpc-client";
+import { firebaseAuth } from "@/lib/firebase";
 import {
   getLocalDemoUser,
   isLocalDemoEnabled,
@@ -8,11 +10,39 @@ import {
 
 export function useAuth() {
   const localDemo = isLocalDemoEnabled();
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(
+    () => firebaseAuth?.currentUser ?? null,
+  );
+  const [authReady, setAuthReady] = useState(
+    () => localDemo || !firebaseAuth,
+  );
   const query = trpc.auth.me.useQuery(undefined, {
     retry: false,
-    enabled: !localDemo,
+    enabled: !localDemo && authReady && !!firebaseUser,
   });
   const [demoUser, setDemoUser] = useState(getLocalDemoUser);
+
+  useEffect(() => {
+    if (localDemo) {
+      return;
+    }
+
+    if (!firebaseAuth) {
+      return;
+    }
+
+    return onAuthStateChanged(
+      firebaseAuth,
+      (user) => {
+        setFirebaseUser(user);
+        setAuthReady(true);
+      },
+      () => {
+        setFirebaseUser(null);
+        setAuthReady(true);
+      },
+    );
+  }, [localDemo]);
 
   useEffect(() => {
     if (!localDemo) return;
@@ -27,7 +57,7 @@ export function useAuth() {
 
   return {
     user: localDemo ? demoUser : query.data,
-    isLoading: localDemo ? false : query.isLoading,
+    isLoading: localDemo ? false : !authReady || query.isLoading,
     isAuthenticated: localDemo ? !!demoUser : !!query.data && !query.error,
   };
 }

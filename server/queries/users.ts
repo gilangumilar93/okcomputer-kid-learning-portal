@@ -3,31 +3,27 @@ import { env } from "../lib/env";
 import { users } from "@db/schema";
 import { getDb } from "./connection";
 
-type UpsertUserInput = {
-  subject: string;
+export type UpsertUserInput = {
+  firebaseUid: string;
   name: string;
   avatar: string;
-  email: string;
-  emailVerified: boolean;
   lastSignInAt: Date;
 };
 
-export async function findUserBySubject(subject: string) {
+export async function findUserByFirebaseUid(firebaseUid: string) {
   const [user] = await getDb()
     .select()
     .from(users)
-    .where(eq(users.unionId, subject))
+    .where(eq(users.firebaseUid, firebaseUid))
     .limit(1);
 
   return user;
 }
 
 export async function upsertUser(input: UpsertUserInput) {
-  const isOwner =
-    input.emailVerified &&
-    input.email.trim().toLowerCase() === env.ownerEmail;
+  const isOwner = input.firebaseUid === env.ownerFirebaseUid;
   const user = {
-    unionId: input.subject,
+    firebaseUid: input.firebaseUid,
     name: input.name,
     avatar: input.avatar,
     lastSignInAt: input.lastSignInAt,

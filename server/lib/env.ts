@@ -13,20 +13,11 @@ function required(name: string): string {
 }
 
 export const env = {
-  openaiClientId: required("OPENAI_CLIENT_ID"),
-  openaiClientSecret: process.env.OPENAI_CLIENT_SECRET ?? "",
-  sessionSecret: required("SESSION_SECRET"),
-  appBaseUrl: required("APP_BASE_URL"),
+  firebaseProjectId: required("FIREBASE_PROJECT_ID"),
+  firebaseClientEmail: required("FIREBASE_CLIENT_EMAIL"),
+  firebasePrivateKey: required("FIREBASE_PRIVATE_KEY"),
+  ownerFirebaseUid: required("OWNER_FIREBASE_UID"),
+  databaseUrl: required("DATABASE_URL"),
   isProduction: process.env.NODE_ENV === "production",
   isLocalDemoPreview,
-  databaseUrl: required("DATABASE_URL"),
-  ownerEmail: required("OWNER_EMAIL").trim().toLowerCase(),
 };
-
-if (
-  env.isProduction &&
-  !env.isLocalDemoPreview &&
-  Buffer.byteLength(env.sessionSecret, "utf8") < 32
-) {
-  throw new Error("SESSION_SECRET must contain at least 32 bytes in production.");
-}

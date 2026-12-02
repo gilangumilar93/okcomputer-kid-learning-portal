@@ -7,7 +7,7 @@ A full-stack interactive learning platform for kids, built with React, TypeScrip
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, React Router
 - **Backend:** Hono, tRPC, Node.js
 - **Database:** MySQL + Drizzle ORM
-- **Authentication:** Sign in with ChatGPT using OpenID Connect and PKCE, followed by an app session
+- **Authentication:** Firebase Authentication with Google and email/password providers
 - **Other:** Framer Motion, Recharts, TanStack Query
 
 ## Getting started
@@ -16,9 +16,9 @@ A full-stack interactive learning platform for kids, built with React, TypeScrip
 
 - Node.js 20+
 - MySQL database
-- An OpenAI Sign in with ChatGPT OAuth client
+- Firebase project with Authentication enabled
 
-Website sign-in is currently offered to selected commercial partners through a limited trial. Request an OAuth client from OpenAI before enabling production sign-in. ChatGPT identity sign-in does not grant access to a user's conversations or OpenAI API resources.
+In the Firebase console, enable the Google and Email/Password sign-in providers. Add `localhost` and your production site domain to Firebase Authentication's authorized domains.
 
 ### Setup
 
@@ -27,43 +27,41 @@ npm install
 cp .env.example .env
 ```
 
-Set `DATABASE_URL`, `APP_BASE_URL`, `OPENAI_CLIENT_ID`, `OWNER_EMAIL`, and a random `SESSION_SECRET` of at least 32 bytes. If OpenAI registers the client as confidential, also set `OPENAI_CLIENT_SECRET`.
+Add the Firebase web app configuration to the `VITE_FIREBASE_*` values. Add a Firebase Admin service account to the server-only `FIREBASE_*` values, set `OWNER_FIREBASE_UID`, and provide `DATABASE_URL`. The admin private key must remain server-side.
 
 ```bash
-openssl rand -base64 32
 npm run db:push
 npm run dev
 ```
 
-For a local sample experience, set `VITE_LOCAL_DEMO=true`. It uses browser-local sample data and does not connect to the real authentication or database APIs.
+For a local sample experience, set `VITE_LOCAL_DEMO=true`. It uses browser-local sample data and does not connect to Firebase or the application database.
 
 ## Authentication and admin setup
 
-The sign-in button starts OpenID Connect Authorization Code with PKCE using the `openid profile email` scopes. The backend stores the short-lived state, nonce, and PKCE verifier in MySQL, verifies the ID token against OpenAI's issuer and signing keys, then creates its own session.
+The login page supports Google sign-in and email/password accounts. Email/password accounts must verify their email before they can use the app. The backend verifies Firebase ID tokens with the Admin SDK, checks revocation and email verification, and creates or updates the local user record.
 
-Register this exact callback URL with the OpenAI OAuth client for each environment:
+Set `OWNER_FIREBASE_UID` to the administrator's Firebase UID. The backend assigns that account the admin role; client requests cannot set roles. Find the UID in Firebase Console under **Authentication → Users**. Apply the schema change with `npm run db:push` before deploying; the existing user ID column is widened to hold Firebase UIDs.
 
-```text
-https://<your-domain>/api/oauth/callback
-```
-
-Set `APP_BASE_URL` to that environment's canonical HTTPS origin. Only a verified email that matches `OWNER_EMAIL` receives the admin role. Browser requests cannot grant or change roles. Apply database schema changes with `npm run db:push` before enabling sign-in; this includes the short-lived `oauth_transactions` table.
+The old sign-in provider's user IDs are not Firebase UIDs. Existing user rows and their linked family data are preserved by the schema change, but will not automatically attach to a newly created Firebase account. If the production database already contains families, verify each account and replace its existing `union_id` with that user's Firebase UID before they sign in with Firebase. Do not link accounts from an unverified email address alone.
 
 ## GitHub and Vercel
 
-Connect `gilangumilar93/okcomputer-kid-learning-portal` to a Vercel project with the repository root as its root directory. Vercel creates Preview deployments for pull requests and deploys the configured production branch when changes are merged.
+The repository `gilangumilar93/okcomputer-kid-learning-portal` is connected to Vercel. Pull requests create Preview deployments, and merges to `main` deploy the production branch.
 
-For Preview deployments, `VITE_LOCAL_DEMO=true` enables only sample data. For Production, set these server-side variables in Vercel:
+For Preview deployments, `VITE_LOCAL_DEMO=true` enables only sample data. For Production, configure these variables in Vercel:
 
 - `DATABASE_URL`
-- `OPENAI_CLIENT_ID`
-- `OPENAI_CLIENT_SECRET` when the registered client is confidential
-- `SESSION_SECRET` (at least 32 random bytes)
-- `OWNER_EMAIL` (the verified email on the administrator's ChatGPT account)
-- `APP_BASE_URL` (the production origin)
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_APP_ID`
+- `FIREBASE_PROJECT_ID` (same project as `VITE_FIREBASE_PROJECT_ID`)
+- `FIREBASE_CLIENT_EMAIL`
+- `FIREBASE_PRIVATE_KEY` (encrypted server-side variable)
+- `OWNER_FIREBASE_UID`
 - `VITE_LOCAL_DEMO=false`
 
-Register `https://<production-domain>/api/oauth/callback` exactly with the OpenAI client. Do not put OAuth secrets, database credentials, or the session secret in GitHub or Vite-prefixed variables.
+Do not put the Admin SDK private key or database credentials in GitHub or `VITE_*` variables. The `VITE_FIREBASE_*` values configure the browser SDK and are public Firebase app settings.
 
 ## Scripts
 
@@ -84,9 +82,9 @@ Register `https://<production-domain>/api/oauth/callback` exactly with the OpenA
 │   ├── components/       # UI components and AuthLayout
 │   └── hooks/            # Auth and mobile hooks
 ├── api/                  # Single Vercel catch-all function
-├── server/               # Hono routes, queries, and authentication
-│   ├── queries/          # Curriculum, kidspark, users, OAuth transactions
-│   └── openai/           # Sign in with ChatGPT and session integration
+├── server/               # Hono routes, queries, and Firebase verification
+│   ├── queries/          # Curriculum, kidspark, and users
+│   └── firebase/         # Firebase Admin ID-token validation
 ├── db/                   # Drizzle schema and migrations
 └── contracts/            # Shared types and constants
 ```
@@ -98,7 +96,7 @@ Register `https://<production-domain>/api/oauth/callback` exactly with the OpenA
 - Curriculum management
 - KidsPark-themed UI
 - Parent authentication
-- Admin dashboard at `/admin`, available only to the verified owner email
+- Admin dashboard at `/admin`, available only to the configured Firebase UID
 
 ## License
 

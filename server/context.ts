@@ -1,11 +1,16 @@
 import type { FetchCreateContextFnOptions } from "@trpc/server/adapters/fetch";
 import type { User } from "@db/schema";
-import { authenticateRequest } from "./openai/auth";
+import { findUserByFirebaseUid } from "./queries/users";
+import {
+  authenticateFirebaseRequest,
+  type FirebaseIdentity,
+} from "./firebase/auth";
 
 export type TrpcContext = {
   req: Request;
   resHeaders: Headers;
   user?: User;
+  firebaseIdentity?: FirebaseIdentity;
 };
 
 export async function createContext(
@@ -13,7 +18,11 @@ export async function createContext(
 ): Promise<TrpcContext> {
   const ctx: TrpcContext = { req: opts.req, resHeaders: opts.resHeaders };
   try {
-    ctx.user = await authenticateRequest(opts.req.headers);
+    const identity = await authenticateFirebaseRequest(opts.req.headers);
+    if (identity) {
+      ctx.firebaseIdentity = identity;
+      ctx.user = await findUserByFirebaseUid(identity.uid);
+    }
   } catch {
     // Authentication is optional here
   }

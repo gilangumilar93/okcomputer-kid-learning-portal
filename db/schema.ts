@@ -10,7 +10,8 @@ import {
 
 export const users = mysqlTable("users", {
   id: serial("id").primaryKey(),
-  unionId: varchar("union_id", { length: 64 }).notNull().unique(),
+  // Keep the existing column name so existing account rows survive the provider migration.
+  firebaseUid: varchar("union_id", { length: 128 }).notNull().unique(),
   name: varchar("name", { length: 100 }),
   avatar: varchar("avatar", { length: 255 }),
   role: mysqlEnum("role", ["parent", "admin"]).default("parent").notNull(),
@@ -20,16 +21,6 @@ export const users = mysqlTable("users", {
 });
 
 export type User = typeof users.$inferSelect;
-
-export const oauthTransactions = mysqlTable("oauth_transactions", {
-  state: varchar("state", { length: 64 }).primaryKey(),
-  browserSessionId: varchar("browser_session_id", { length: 64 }).notNull(),
-  codeVerifier: varchar("code_verifier", { length: 128 }).notNull(),
-  nonce: varchar("nonce", { length: 64 }).notNull(),
-  redirectUri: varchar("redirect_uri", { length: 512 }).notNull(),
-  expiresAt: timestamp("expires_at").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
 
 export const kids = mysqlTable("kids", {
   id: serial("id").primaryKey(),

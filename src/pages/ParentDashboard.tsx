@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/providers/trpc-client";
 import { useAuth } from "@/hooks/useAuth";
+import { useLogout } from "@/hooks/useLogout";
 import {
   addLocalDemoKid,
-  endLocalDemoSession,
   getLocalDemoKids,
   isLocalDemoEnabled,
   LOCAL_DEMO_KIDS_EVENT,
@@ -15,14 +15,11 @@ import {
 
 export default function ParentDashboard() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const localDemo = isLocalDemoEnabled();
+  const { logout, isPending: isLoggingOut } = useLogout();
   const utils = trpc.useUtils();
   const kidsQuery = trpc.kidspark.kids.useQuery(undefined, { enabled: !localDemo });
   const statsQuery = trpc.kidspark.parentStats.useQuery(undefined, { enabled: !localDemo });
-  const logout = trpc.auth.logout.useMutation({
-    onSuccess: () => window.location.assign("/"),
-  });
   const createKid = trpc.kidspark.createKid.useMutation({
     onSuccess: () => utils.kidspark.kids.invalidate(),
   });
@@ -84,22 +81,20 @@ export default function ParentDashboard() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => {
-                endLocalDemoSession();
-                navigate("/");
-              }}
+              onClick={() => void logout()}
+              disabled={isLoggingOut}
             >
-              Exit Demo Account
+              {isLoggingOut ? "Signing out…" : "Exit Demo Account"}
             </Button>
           )}
           {!localDemo && (
             <Button
               variant="outline"
               size="sm"
-              onClick={() => logout.mutate()}
-              disabled={logout.isPending}
+              onClick={() => void logout()}
+              disabled={isLoggingOut}
             >
-              {logout.isPending ? "Signing out…" : "Sign out"}
+              {isLoggingOut ? "Signing out…" : "Sign out"}
             </Button>
           )}
         </div>
