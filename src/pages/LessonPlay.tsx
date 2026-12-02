@@ -3,12 +3,15 @@ import { useParams, Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { trpc } from "@/providers/trpc";
+import { trpc } from "@/providers/trpc-client";
+import { isLocalDemoEnabled, localDemoLessons } from "@/lib/local-demo";
 
 export default function LessonPlay() {
   const { id } = useParams();
   const lessonId = Number(id);
-  const { data: lessons } = trpc.kidspark.lessons.useQuery();
+  const localDemo = isLocalDemoEnabled();
+  const query = trpc.kidspark.lessons.useQuery(undefined, { enabled: !localDemo });
+  const lessons = localDemo ? localDemoLessons : query.data;
   const lesson = lessons?.find((l) => l.id === lessonId);
 
   const [current, setCurrent] = useState(0);
@@ -16,7 +19,7 @@ export default function LessonPlay() {
   const [answered, setAnswered] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
 
-  if (!lesson) return <div className="p-8 text-center">加载课程中...</div>;
+  if (!lesson) return <div className="p-8 text-center">Loading lesson...</div>;
 
   const questions = lesson.questions || [];
   const q = questions[current];
@@ -42,7 +45,7 @@ export default function LessonPlay() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-amber-50 to-white">
       <header className="px-4 py-3 flex items-center gap-4 border-b">
-        <Link to="/learn" className="text-sky-700">← 返回</Link>
+        <Link to="/learn" className="text-sky-700">← Back</Link>
         <div className="flex-1">
           <Progress value={progress} className="h-2" />
         </div>
@@ -78,13 +81,13 @@ export default function LessonPlay() {
 
             {finished ? (
               <div className="text-center space-y-4">
-                <p className="text-2xl">完成！得分 {score}/{questions.length}</p>
+                <p className="text-2xl">Complete! Score: {score}/{questions.length}</p>
                 <Button asChild>
-                  <Link to="/learn">回到地图</Link>
+                  <Link to="/learn">Back to Lessons</Link>
                 </Button>
               </div>
             ) : answered && (
-              <Button className="w-full" onClick={next}>下一题</Button>
+              <Button className="w-full" onClick={next}>Next Question</Button>
             )}
           </CardContent>
         </Card>

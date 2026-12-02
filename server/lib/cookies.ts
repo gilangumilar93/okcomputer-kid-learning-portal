@@ -2,7 +2,13 @@ import type { CookieOptions } from "hono/utils/cookie";
 
 function isLocalhost(headers: Headers): boolean {
   const host = headers.get("host") || "";
-  return host.startsWith("localhost:") || host.startsWith("127.0.0.1:");
+  return (
+    host === "localhost" ||
+    host.startsWith("localhost:") ||
+    host === "127.0.0.1" ||
+    host.startsWith("127.0.0.1:") ||
+    host.startsWith("[::1]")
+  );
 }
 
 export function getSessionCookieOptions(headers: Headers): CookieOptions {
@@ -11,7 +17,7 @@ export function getSessionCookieOptions(headers: Headers): CookieOptions {
   return {
     httpOnly: true,
     path: "/",
-    sameSite: localhost ? "Lax" : "None",
+    sameSite: "Lax",
     secure: !localhost,
   };
 }

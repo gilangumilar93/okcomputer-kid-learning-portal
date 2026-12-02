@@ -7,7 +7,7 @@ A full-stack interactive learning platform for kids, built with React, TypeScrip
 - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, React Router
 - **Backend**: Hono, tRPC, Node.js
 - **Database**: MySQL + Drizzle ORM
-- **Auth**: Kimi OAuth integration
+- **Auth**: Kimi OAuth with server-side sessions and an owner-configured admin role
 - **Other**: Framer Motion, Recharts, TanStack Query
 
 ## Getting Started
@@ -16,7 +16,7 @@ A full-stack interactive learning platform for kids, built with React, TypeScrip
 
 - Node.js 20+
 - MySQL database
-- Kimi OAuth credentials (optional for local demo)
+- Kimi OAuth application credentials
 
 ### Setup
 
@@ -26,7 +26,7 @@ npm install
 
 # Copy environment template
 cp .env.example .env
-# Edit .env with your DATABASE_URL and auth keys
+# Edit .env with the database URL, Kimi OAuth URLs and credentials, APP_BASE_URL, and OWNER_UNION_ID
 
 # Generate and push database schema
 npm run db:generate
@@ -54,7 +54,8 @@ npm run dev
 │   ├── pages/            # Home, LearnMap, LessonPlay, ParentDashboard, Login
 │   ├── components/       # UI components (shadcn) + AuthLayout
 │   └── hooks/            # Auth and mobile hooks
-├── api/                  # Backend routes and queries
+├── api/                  # Single Vercel catch-all function
+├── server/               # Hono routes, queries, and OAuth integration
 │   ├── queries/          # Curriculum, kidspark, users
 │   └── kimi/             # Auth integration
 ├── db/                   # Drizzle schema and migrations
@@ -68,6 +69,17 @@ npm run dev
 - Curriculum management
 - KidsPark themed UI
 - Secure parent/child authentication flow
+- Admin dashboard at `/admin`, available only to the configured owner account
+
+## Authentication and admin setup
+
+The sign-in button starts a Kimi OAuth authorization-code flow. Register this exact callback URL with the OAuth application:
+
+```text
+https://<your-domain>/api/oauth/callback
+```
+
+Set `APP_BASE_URL` to the canonical HTTPS origin used by OAuth, and register the callback URL above with the Kimi application. Set `OWNER_UNION_ID` to the Kimi `user_id` for the account that should be an administrator. That account is promoted to the `admin` role during OAuth sign-in; browser requests cannot set or change roles. Set the same required server environment variables in each deployment environment. `VITE_LOCAL_DEMO=true` is for sample data only and should not be enabled in production.
 
 ## License
 

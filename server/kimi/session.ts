@@ -1,5 +1,6 @@
 import * as jose from "jose";
 import { env } from "../lib/env";
+import { Session } from "@contracts/constants";
 import type { SessionPayload } from "./types";
 
 const JWT_ALG = "HS256";
@@ -11,7 +12,7 @@ export async function signSessionToken(
   return new jose.SignJWT(payload)
     .setProtectedHeader({ alg: JWT_ALG })
     .setIssuedAt()
-    .setExpirationTime("1 year")
+    .setExpirationTime(`${Session.maxAgeMs / 1000}s`)
     .sign(secret);
 }
 
