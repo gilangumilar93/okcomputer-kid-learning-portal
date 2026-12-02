@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function Home() {
-  const { user, isLoading } = useAuth();
+  const { user } = useAuth();
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-amber-50">
@@ -14,12 +14,19 @@ export default function Home() {
         </div>
         <div className="flex gap-2">
           {user ? (
-            <Button asChild variant="outline">
-              <Link to="/parent">家长中心</Link>
-            </Button>
+            <>
+              {user.role === "admin" && (
+                <Button asChild variant="outline">
+                  <Link to="/admin">Admin</Link>
+                </Button>
+              )}
+              <Button asChild variant="outline">
+                <Link to="/parent">Parent Dashboard</Link>
+              </Button>
+            </>
           ) : (
             <Button asChild>
-              <Link to="/login">登录</Link>
+              <Link to="/login">Sign In</Link>
             </Button>
           )}
         </div>
@@ -27,26 +34,26 @@ export default function Home() {
 
       <main className="container mx-auto px-4 py-12 text-center">
         <h1 className="text-5xl md:text-6xl font-extrabold text-sky-800 mb-4">
-          孩子学习乐园
+          A Learning Playground for Kids
         </h1>
         <p className="text-xl text-sky-600 mb-8 max-w-2xl mx-auto">
-          让孩子在玩乐中学习数学、英语和科学 — 家长可以跟踪进度。
+          Learn math, English, and science through play while parents track progress.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
           <Button asChild size="lg" className="text-lg px-8">
-            <Link to="/learn">开始学习 →</Link>
+            <Link to="/learn">Start Learning →</Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="text-lg px-8">
-            <Link to="/parent">家长仪表盘</Link>
+            <Link to="/parent">Parent Dashboard</Link>
           </Button>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
           {[
-            { emoji: "📐", title: "互动课程", desc: "数学、英语、科学主题课程" },
-            { emoji: "📈", title: "进度跟踪", desc: "家长实时查看孩子学习情况" },
-            { emoji: "🌟", title: "乐趣学习", desc: "游戏化体验，让孩子爱上学习" },
+            { emoji: "📐", title: "Interactive Lessons", desc: "Math, English, and science lessons" },
+            { emoji: "📈", title: "Progress Tracking", desc: "Parents can follow their children's learning progress" },
+            { emoji: "🌟", title: "Learning Through Play", desc: "Game-inspired activities make learning fun" },
           ].map((item) => (
             <Card key={item.title} className="border-0 shadow-md bg-white/80 backdrop-blur">
               <CardContent className="pt-6">

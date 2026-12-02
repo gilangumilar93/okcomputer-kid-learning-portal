@@ -11,7 +11,7 @@ import {
 } from "./queries/kidspark";
 
 export const kidsparkRouter = createRouter({
-  // 孩子档案
+  // Child profiles
   kids: authedQuery.query(({ ctx }) => listKids(ctx.user.id)),
   createKid: authedQuery
     .input(
@@ -28,13 +28,13 @@ export const kidsparkRouter = createRouter({
     .input(z.object({ kidId: z.number().int().positive() }))
     .mutation(({ ctx, input }) => deleteKid(ctx.user.id, input.kidId)),
 
-  // 课程
+  // Lessons
   lessons: authedQuery.query(() => listLessons()),
   kidProgress: authedQuery
     .input(z.object({ kidId: z.number().int().positive() }))
     .query(({ ctx, input }) => getKidProgress(ctx.user.id, input.kidId)),
 
-  // 完成课程
+  // Record lesson progress
   recordProgress: authedQuery
     .input(
       z.object({
@@ -49,6 +49,6 @@ export const kidsparkRouter = createRouter({
       recordProgress({ parentId: ctx.user.id, ...input }),
     ),
 
-  // 家长仪表盘
+  // Parent dashboard
   parentStats: authedQuery.query(({ ctx }) => getParentStats(ctx.user.id)),
 });

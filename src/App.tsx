@@ -4,6 +4,7 @@ import LearnMap from "./pages/LearnMap";
 import LessonPlay from "./pages/LessonPlay";
 import ParentDashboard from "./pages/ParentDashboard";
 import Login from "./pages/Login";
+import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 
 export default function App() {
@@ -14,6 +15,7 @@ export default function App() {
         <Route path="/learn" element={<LearnMap />} />
         <Route path="/lesson/:id" element={<LessonPlay />} />
         <Route path="/parent" element={<ParentDashboard />} />
+        <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/login" element={<Login />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

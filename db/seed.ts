@@ -1,6 +1,6 @@
-import { getDb } from "../api/queries/connection";
+import { getDb } from "../server/queries/connection";
 import { lessons } from "./schema";
-import { CURRICULUM } from "../api/queries/curriculum";
+import { CURRICULUM } from "../server/queries/curriculum";
 
 async function seed() {
   const db = getDb();
