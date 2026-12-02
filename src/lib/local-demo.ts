@@ -16,6 +16,14 @@ export const localDemoUser = {
   role: "parent" as const,
 };
 
+export const localDemoAdmin = {
+  id: -1,
+  unionId: "local-demo-admin",
+  name: "Demo Administrator",
+  avatar: "🛡️",
+  role: "admin" as const,
+};
+
 export const localDemoLessons = [
   {
     id: 1,
@@ -72,12 +80,14 @@ const defaultKids: LocalDemoKid[] = [
 
 export function getLocalDemoUser() {
   if (!isLocalDemoEnabled() || typeof window === "undefined") return undefined;
-  return window.localStorage.getItem(SESSION_KEY) === "active" ? localDemoUser : undefined;
+  const role = window.localStorage.getItem(SESSION_KEY);
+  if (!role) return undefined;
+  return role === "admin" ? localDemoAdmin : localDemoUser;
 }
 
-export function startLocalDemoSession() {
+export function startLocalDemoSession(role: "parent" | "admin" = "parent") {
   if (!isLocalDemoEnabled()) return;
-  window.localStorage.setItem(SESSION_KEY, "active");
+  window.localStorage.setItem(SESSION_KEY, role);
   window.dispatchEvent(new Event(LOCAL_DEMO_SESSION_EVENT));
 }
 

@@ -7,9 +7,9 @@ export default function Login() {
   const navigate = useNavigate();
   const localDemo = isLocalDemoEnabled();
 
-  const handleLogin = () => {
+  const handleLogin = (role: "parent" | "admin" = "parent") => {
     if (localDemo) {
-      startLocalDemoSession();
+      startLocalDemoSession(role);
       navigate("/");
       return;
     }
@@ -29,9 +29,23 @@ export default function Login() {
               ? "Use the local demo account to explore sample lessons and family data."
               : "Parent sign-in lets you manage your child's learning progress."}
           </p>
-          <Button className="w-full" onClick={handleLogin}>
+          <Button className="w-full" onClick={() => handleLogin()}>
             {localDemo ? "Enter Local Demo" : "Sign in with Kimi"}
           </Button>
+          {localDemo && (
+            <div className="space-y-2">
+              <Button
+                className="w-full"
+                variant="outline"
+                onClick={() => handleLogin("admin")}
+              >
+                Preview Admin Dashboard
+              </Button>
+              <p className="text-center text-xs text-muted-foreground">
+                Sample preview only. This account has no access to real admin data.
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

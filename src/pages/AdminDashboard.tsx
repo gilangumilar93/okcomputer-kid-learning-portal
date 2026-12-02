@@ -39,10 +39,13 @@ export default function AdminDashboard() {
     );
   }
 
+  const previewData = localDemo && user.role === "admin"
+    ? { totalUsers: 12, totalKids: 18, totalLessons: 3 }
+    : summary.data;
   const metrics = [
-    { label: "Registered accounts", value: summary.data?.totalUsers },
-    { label: "Children", value: summary.data?.totalKids },
-    { label: "Lessons", value: summary.data?.totalLessons },
+    { label: "Registered accounts", value: previewData?.totalUsers },
+    { label: "Children", value: previewData?.totalKids },
+    { label: "Lessons", value: previewData?.totalLessons },
   ];
 
   return (
@@ -72,6 +75,12 @@ export default function AdminDashboard() {
             <p className="text-muted-foreground">Signed in as {user.name || "Administrator"}</p>
           </div>
         </div>
+
+        {localDemo && (
+          <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            Sample preview data. This session is not connected to admin services.
+          </p>
+        )}
 
         {summary.isError && (
           <p className="mb-4 text-sm text-destructive" role="alert">
