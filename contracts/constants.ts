@@ -4,7 +4,7 @@ export const Session = {
 };
 
 export const OAuthState = {
-  cookieName: "oauth_state",
+  cookieName: "oauth_login_session",
   maxAgeSeconds: 10 * 60,
 };
 

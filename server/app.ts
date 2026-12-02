@@ -4,7 +4,7 @@ import type { HttpBindings } from "@hono/node-server";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { appRouter } from "./router";
 import { createContext } from "./context";
-import { createOAuthCallbackHandler, createOAuthLoginHandler } from "./kimi/auth";
+import { createOAuthCallbackHandler, createOAuthLoginHandler } from "./openai/auth";
 import { Paths } from "@contracts/constants";
 
 const app = new Hono<{ Bindings: HttpBindings }>();

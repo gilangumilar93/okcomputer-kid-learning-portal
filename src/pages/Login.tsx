@@ -29,9 +29,17 @@ export default function Login() {
               ? "Use the local demo account to explore sample lessons and family data."
               : "Parent sign-in lets you manage your child's learning progress."}
           </p>
-          <Button className="w-full" onClick={() => handleLogin()}>
-            {localDemo ? "Enter Local Demo" : "Sign in with Kimi"}
-          </Button>
+          {localDemo ? (
+            <Button className="w-full" onClick={() => handleLogin()}>
+              Enter Local Demo
+            </Button>
+          ) : (
+            <Button className="w-full" asChild>
+              <a href="/api/oauth/login" data-oai-siwc-button>
+                Continue with ChatGPT
+              </a>
+            </Button>
+          )}
           {localDemo && (
             <div className="space-y-2">
               <Button
