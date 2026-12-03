@@ -6,6 +6,9 @@ import {
   int,
   json,
   mysqlEnum,
+  bigint,
+  index,
+  uniqueIndex,
 } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
@@ -64,3 +67,17 @@ export const progress = mysqlTable("progress", {
 });
 
 export type Progress = typeof progress.$inferSelect;
+
+// Parent-owned lesson history; no child account or child profile is required.
+export const parentLessonAttempts = mysqlTable("parent_lesson_attempts", {
+  id: serial("id").primaryKey(),
+  parentId: bigint("parent_id", { mode: "number", unsigned: true }).notNull(),
+  lessonId: bigint("lesson_id", { mode: "number", unsigned: true }).notNull(),
+  attemptId: varchar("attempt_id", { length: 36 }).notNull(),
+  correct: int("correct").notNull(),
+  total: int("total").notNull(),
+  completedAt: timestamp("completed_at").defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("parent_attempt_unique").on(table.parentId, table.attemptId),
+  index("parent_history_order").on(table.parentId, table.completedAt, table.id),
+]);

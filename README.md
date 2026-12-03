@@ -44,6 +44,12 @@ Set `OWNER_FIREBASE_UID` to the administrator's Firebase UID. The backend assign
 
 The old sign-in provider's user IDs are not Firebase UIDs. Existing user rows and their linked family data are preserved by the schema change, but will not automatically attach to a newly created Firebase account. If the production database already contains families, verify each account and replace its existing `union_id` with that user's Firebase UID before they sign in with Firebase. Do not link accounts from an unverified email address alone.
 
+### Parent progress
+
+A single parent account owns one recent lesson history. No child profile is required. Apply the schema to an isolated staging database and seed the curriculum before testing; the new `parent_lesson_attempts` table is additive.
+
+Staging release gate: sign in as a test parent, finish a seeded lesson, check that it appears on the dashboard after signing out and back in, then sign in as a second test parent and verify they start with an empty history. Use fictional data only until this passes. Demo mode displays scores without saving them.
+
 ## GitHub and Vercel
 
 The repository `gilangumilar93/okcomputer-kid-learning-portal` is connected to Vercel. Pull requests create Preview deployments, and merges to `main` deploy the production branch.
