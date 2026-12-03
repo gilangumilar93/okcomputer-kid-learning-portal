@@ -1,10 +1,10 @@
 import type { FetchCreateContextFnOptions } from "@trpc/server/adapters/fetch";
-import type { User } from "@db/schema";
-import { findUserByFirebaseUid } from "./queries/users";
+import type { User } from "../db/schema.js";
+import { findUserByFirebaseUid } from "./queries/users.js";
 import {
   authenticateFirebaseRequest,
   type FirebaseIdentity,
-} from "./firebase/auth";
+} from "./firebase/auth.js";
 
 export type TrpcContext = {
   req: Request;

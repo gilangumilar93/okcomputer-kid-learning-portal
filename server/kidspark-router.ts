@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { createRouter, authedQuery } from "./middleware";
+import { createRouter, authedQuery } from "./middleware.js";
 import {
   createKid,
   deleteKid,
@@ -9,9 +9,9 @@ import {
   listKids,
   listLessons,
   recordProgress,
-} from "./queries/kidspark";
+} from "./queries/kidspark.js";
 
-import { findProgressLesson, listParentAttempts, saveParentAttempt } from "./queries/parent-progress";
+import { findProgressLesson, listParentAttempts, saveParentAttempt } from "./queries/parent-progress.js";
 
 export const kidsparkRouter = createRouter({
   // Child profiles

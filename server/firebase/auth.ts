@@ -1,7 +1,7 @@
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { Errors } from "@contracts/errors";
-import { env } from "../lib/env";
+import { Errors } from "../../contracts/errors.js";
+import { env } from "../lib/env.js";
 
 export type FirebaseIdentity = {
   uid: string;

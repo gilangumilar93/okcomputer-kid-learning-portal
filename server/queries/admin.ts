@@ -1,6 +1,6 @@
 import { count } from "drizzle-orm";
-import { kids, lessons, users } from "@db/schema";
-import { getDb } from "./connection";
+import { kids, lessons, users } from "../../db/schema.js";
+import { getDb } from "./connection.js";
 
 export async function getAdminSummary() {
   const db = getDb();

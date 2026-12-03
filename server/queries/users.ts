@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
-import { env } from "../lib/env";
-import { users } from "@db/schema";
-import { getDb } from "./connection";
+import { env } from "../lib/env.js";
+import { users } from "../../db/schema.js";
+import { getDb } from "./connection.js";
 
 export type UpsertUserInput = {
   firebaseUid: string;

@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
-import { kids, lessons, progress } from "@db/schema";
-import { getDb } from "./connection";
+import { kids, lessons, progress } from "../../db/schema.js";
+import { getDb } from "./connection.js";
 
 type NewKid = {
   parentId: number;

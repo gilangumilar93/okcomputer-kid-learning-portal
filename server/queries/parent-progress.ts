@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
-import { lessons, parentLessonAttempts } from "@db/schema";
-import { getDb } from "./connection";
+import { lessons, parentLessonAttempts } from "../../db/schema.js";
+import { getDb } from "./connection.js";
 
 export async function findProgressLesson(lessonId: number) {
   const [lesson] = await getDb().select({ questions: lessons.questions })

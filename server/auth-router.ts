@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
-import { ErrorMessages } from "@contracts/constants";
-import { upsertUser } from "./queries/users";
-import { createRouter, authedQuery, publicMutation } from "./middleware";
+import { ErrorMessages } from "../contracts/constants.js";
+import { upsertUser } from "./queries/users.js";
+import { createRouter, authedQuery, publicMutation } from "./middleware.js";
 
 export const authRouter = createRouter({
   me: authedQuery.query(({ ctx }) => ({
