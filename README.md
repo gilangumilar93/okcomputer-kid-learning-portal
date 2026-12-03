@@ -66,6 +66,8 @@ For Preview deployments, `VITE_LOCAL_DEMO=true` enables only sample data. For Pr
 - `FIREBASE_CLIENT_EMAIL`
 - `FIREBASE_PRIVATE_KEY` (encrypted server-side variable)
 - `OWNER_FIREBASE_UID`
+- `VITE_FAMILY_ONLY=true` (email-only login UI for the invite-only release; also disable public sign-up in Firebase Authentication → Settings → User actions)
+- `NODE_OPTIONS=--experimental-require-module` (Vercel Node.js compatibility for Firebase Admin’s dependencies)
 - `VITE_LOCAL_DEMO=false`
 
 Do not put the Admin SDK private key or database credentials in GitHub or `VITE_*` variables. The `VITE_FIREBASE_*` values configure the browser SDK and are public Firebase app settings.
@@ -89,7 +91,7 @@ Do not put the Admin SDK private key or database credentials in GitHub or `VITE_
 │   ├── pages/            # Home, LearnMap, LessonPlay, dashboards, Login
 │   ├── components/       # UI components and AuthLayout
 │   └── hooks/            # Auth and mobile hooks
-├── api/                  # Single Vercel catch-all function
+├── api/                  # Vercel tRPC entry point
 ├── server/               # Hono routes, queries, and Firebase verification
 │   ├── queries/          # Curriculum, kidspark, and users
 │   └── firebase/         # Firebase Admin ID-token validation

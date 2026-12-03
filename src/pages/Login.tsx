@@ -50,6 +50,7 @@ function firebaseErrorMessage(error: unknown) {
 export default function Login() {
   const navigate = useNavigate();
   const localDemo = isLocalDemoEnabled();
+  const familyOnly = import.meta.env.VITE_FAMILY_ONLY === "true";
   const syncAccount = trpc.auth.sync.useMutation();
   const utils = trpc.useUtils();
   const [mode, setMode] = useState<FormMode>("sign-in");
@@ -95,7 +96,7 @@ export default function Login() {
     if (!auth) return;
 
     await runAuthAction(async () => {
-      if (mode === "create-account") {
+      if (!familyOnly && mode === "create-account") {
         const credential = await createUserWithEmailAndPassword(
           auth,
           email.trim(),
@@ -118,7 +119,7 @@ export default function Login() {
 
   const handleGoogleSignIn = async () => {
     const auth = firebaseAuth;
-    if (!auth) return;
+    if (!auth || familyOnly) return;
     await runAuthAction(async () => {
       const credential = await signInWithPopup(
         auth,
@@ -177,20 +178,24 @@ export default function Login() {
             </p>
           ) : (
             <>
-              <Button
-                className="w-full"
-                variant="outline"
-                onClick={handleGoogleSignIn}
-                disabled={busy}
-              >
-                Continue with Google
-              </Button>
+              {!familyOnly && (
+                <>
+                  <Button
+                    className="w-full"
+                    variant="outline"
+                    onClick={handleGoogleSignIn}
+                    disabled={busy}
+                  >
+                    Continue with Google
+                  </Button>
 
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                <span>OR USE EMAIL</span>
-                <span className="h-px flex-1 bg-border" />
-              </div>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                    <span className="h-px flex-1 bg-border" />
+                    <span>OR USE EMAIL</span>
+                    <span className="h-px flex-1 bg-border" />
+                  </div>
+                </>
+              )}
 
               <form className="space-y-4" onSubmit={handleEmailSubmit}>
                 <div className="space-y-2">
@@ -210,7 +215,7 @@ export default function Login() {
                     id="password"
                     type="password"
                     autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
-                    minLength={8}
+                    minLength={mode === "create-account" ? 8 : undefined}
                     required
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
@@ -226,16 +231,18 @@ export default function Login() {
               </form>
 
               <div className="flex items-center justify-between text-sm">
-                <button
-                  className="text-sky-700 underline underline-offset-4"
-                  type="button"
-                  onClick={() => {
-                    setMessage("");
-                    setMode(mode === "sign-in" ? "create-account" : "sign-in");
-                  }}
-                >
-                  {mode === "sign-in" ? "Create an account" : "Back to sign in"}
-                </button>
+                {!familyOnly && (
+                  <button
+                    className="text-sky-700 underline underline-offset-4"
+                    type="button"
+                    onClick={() => {
+                      setMessage("");
+                      setMode(mode === "sign-in" ? "create-account" : "sign-in");
+                    }}
+                  >
+                    {mode === "sign-in" ? "Create an account" : "Back to sign in"}
+                  </button>
+                )}
                 {mode === "sign-in" && (
                   <button
                     className="text-sky-700 underline underline-offset-4"
