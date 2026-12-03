@@ -52,6 +52,7 @@ export type Lesson = typeof lessons.$inferSelect;
 export type LessonQuestion = {
   prompt: string;
   visual?: string;
+  feedback?: string;
   options: string[];
   answer: number;
 };

@@ -47,7 +47,7 @@ The old sign-in provider's user IDs are not Firebase UIDs. Existing user rows an
 
 ### Parent progress
 
-A single parent account owns one recent lesson history. No child profile is required. Apply the schema to an isolated staging database using `npm run db:push`, then run `npm run db:seed` with the same database URL. The `parent_lesson_attempts` table is additive. On a fresh database the three built-in lessons receive stable keys. Rerunning the seed updates those keyed lessons without changing their IDs or modifying unkeyed lessons; it does not backfill lessons inserted by older seed scripts.
+A single parent account owns one recent lesson history. No child profile is required. Apply the schema to an isolated staging database using `npm run db:push`, then run `npm run db:seed` with the same database URL. The `parent_lesson_attempts` table is additive. The twelve age-five lessons (four each in Math, Science, and English) and three original samples receive stable keys. The age-five lessons include a parent read-aloud activity and feedback after each question. Rerunning the seed updates those keyed lessons without changing their IDs or modifying unkeyed lessons; it does not backfill lessons inserted by older seed scripts.
 
 Staging release gate: sign in as a test parent, finish a seeded lesson, check that it appears on the dashboard after signing out and back in, then sign in as a second test parent and verify they start with an empty history. Use fictional data only until this passes. Demo mode displays scores without saving them.
 
@@ -66,6 +66,7 @@ For Preview deployments, `VITE_LOCAL_DEMO=true` enables only sample data. For Pr
 - `FIREBASE_CLIENT_EMAIL`
 - `FIREBASE_PRIVATE_KEY` (encrypted server-side variable)
 - `OWNER_FIREBASE_UID`
+- `NODE_OPTIONS=--experimental-require-module` (Vercel Node.js compatibility for Firebase Admin’s transitive dependencies; apply only to environments running real authentication)
 - `VITE_LOCAL_DEMO=false`
 
 Do not put the Admin SDK private key or database credentials in GitHub or `VITE_*` variables. The `VITE_FIREBASE_*` values configure the browser SDK and are public Firebase app settings.
@@ -89,7 +90,7 @@ Do not put the Admin SDK private key or database credentials in GitHub or `VITE_
 │   ├── pages/            # Home, LearnMap, LessonPlay, dashboards, Login
 │   ├── components/       # UI components and AuthLayout
 │   └── hooks/            # Auth and mobile hooks
-├── api/                  # Single Vercel catch-all function
+├── api/                  # Vercel tRPC entry point
 ├── server/               # Hono routes, queries, and Firebase verification
 │   ├── queries/          # Curriculum, kidspark, and users
 │   └── firebase/         # Firebase Admin ID-token validation

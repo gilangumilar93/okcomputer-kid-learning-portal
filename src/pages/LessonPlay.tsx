@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import type { LessonQuestion } from "@db/schema";
+import type { ParentGuide } from "../../server/queries/age-five";
 import { useAuth } from "@/hooks/useAuth";
 import { trpc } from "@/providers/trpc-client";
 import { isLocalDemoEnabled, localDemoLessons } from "@/lib/local-demo";
@@ -25,11 +26,13 @@ export default function LessonPlay() {
   if (!lesson) return <div className="p-8 text-center">Lesson not found.</div>;
   if (!lesson.questions?.length) return <div className="p-8 text-center">This lesson has no questions yet.</div>;
 
-  return <LessonSession key={`${user?.id ?? "demo"}:${lessonId}`} lesson={lesson} localDemo={localDemo} parentId={user?.id} />;
+  const guide = "guide" in lesson ? lesson.guide : null;
+  return <LessonSession guide={guide} key={`${user?.id ?? "demo"}:${lessonId}`} lesson={lesson} localDemo={localDemo} parentId={user?.id} />;
 }
 
-function LessonSession({ lesson, localDemo, parentId }: {
+function LessonSession({ lesson, guide, localDemo, parentId }: {
   lesson: { id: number; title: string; emoji: string | null; questions: LessonQuestion[] | null };
+  guide: ParentGuide | null;
   localDemo: boolean;
   parentId: number | undefined;
 }) {
@@ -93,6 +96,14 @@ function LessonSession({ lesson, localDemo, parentId }: {
             <CardTitle className="text-center">{lesson.title}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
+            {guide && current === 0 && !answered && (
+              <details className="rounded-lg border border-amber-200 bg-amber-50 p-4" open>
+                <summary className="cursor-pointer font-semibold">Read and play together · about {guide.minutes} minutes</summary>
+                <p className="mt-2">{guide.goal}</p>
+                <p className="mt-2">{guide.activity}</p>
+                <p className="mt-2 text-sm text-muted-foreground">Read the choices aloud. Pointing or answering in Bahasa Indonesia is OK.</p>
+              </details>
+            )}
             {q && (
               <>
                 <p className="text-xl text-center font-medium">{q.prompt}</p>
@@ -111,6 +122,10 @@ function LessonSession({ lesson, localDemo, parentId }: {
                   ))}
                 </div>
               </>
+            )}
+
+            {answered && q?.feedback && (
+              <p className="rounded-lg bg-slate-50 p-3 text-center" aria-live="polite">{q.feedback}</p>
             )}
 
             {finished ? (

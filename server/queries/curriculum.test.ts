@@ -1,13 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { CURRICULUM } from "./curriculum";
+import { CURRICULUM, parentGuideFor } from "./curriculum";
 
 describe("curriculum seed data", () => {
   it("uses a stable unique key for each built-in lesson", () => {
-    expect(CURRICULUM.map((lesson) => lesson.curriculumKey)).toEqual([
+    expect(CURRICULUM.map((lesson) => lesson.curriculumKey)).toEqual(expect.arrayContaining([
       "math-number-adventure",
       "english-meet-the-animals",
       "science-weather-watcher",
-    ]);
+    ]));
+  });
+
+  it("keeps four read-aloud lessons per age-five course, with stable keys", () => {
+    const keys = CURRICULUM.map(lesson => lesson.curriculumKey);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(parentGuideFor("math-number-adventure")).toBeNull();
+    expect(parentGuideFor(null)).toBeNull();
+    for (const subject of ["math", "science", "english"]) {
+      const lessons = CURRICULUM.filter(lesson => lesson.subject === subject && parentGuideFor(lesson.curriculumKey));
+      expect(lessons).toHaveLength(4);
+      for (const lesson of lessons) {
+        expect(parentGuideFor(lesson.curriculumKey)).toMatchObject({
+          minutes: 6,
+          goal: expect.any(String),
+          activity: expect.any(String),
+        });
+        expect(lesson.questions).toHaveLength(3);
+        for (const question of lesson.questions) {
+          expect(question.options).toHaveLength(3);
+          expect(question.feedback?.length).toBeGreaterThan(0);
+        }
+      }
+    }
   });
 
   it("includes lessons for each learning subject", () => {
