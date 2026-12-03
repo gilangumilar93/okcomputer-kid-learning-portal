@@ -1,7 +1,7 @@
-import { ErrorMessages } from "@contracts/constants";
+import { ErrorMessages } from "../contracts/constants.js";
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
-import type { TrpcContext } from "./context";
+import type { TrpcContext } from "./context.js";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
@@ -9,6 +9,7 @@ const t = initTRPC.context<TrpcContext>().create({
 
 export const createRouter = t.router;
 export const publicQuery = t.procedure;
+export const publicMutation = t.procedure;
 
 const requireAuth = t.middleware(async (opts) => {
   const { ctx, next } = opts;

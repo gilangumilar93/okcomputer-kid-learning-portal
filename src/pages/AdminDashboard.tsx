@@ -3,17 +3,16 @@ import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
+import { useLogout } from "@/hooks/useLogout";
 import { isLocalDemoEnabled } from "@/lib/local-demo";
 import { trpc } from "@/providers/trpc-client";
 
 export default function AdminDashboard() {
   const { user, isLoading } = useAuth();
   const localDemo = isLocalDemoEnabled();
+  const { logout, isPending: isLoggingOut } = useLogout();
   const summary = trpc.admin.summary.useQuery(undefined, {
     enabled: !localDemo && user?.role === "admin",
-  });
-  const logout = trpc.auth.logout.useMutation({
-    onSuccess: () => window.location.assign("/"),
   });
 
   if (isLoading) {
@@ -59,10 +58,10 @@ export default function AdminDashboard() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => logout.mutate()}
-            disabled={logout.isPending}
+            onClick={() => void logout()}
+            disabled={isLoggingOut}
           >
-            {logout.isPending ? "Signing out…" : "Sign out"}
+            {isLoggingOut ? "Signing out…" : "Sign out"}
           </Button>
         </div>
       </header>

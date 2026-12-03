@@ -3,15 +3,24 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/useAuth";
 import { trpc } from "@/providers/trpc-client";
 import { isLocalDemoEnabled, localDemoLessons } from "@/lib/local-demo";
 
 export default function LearnMap() {
   const localDemo = isLocalDemoEnabled();
-  const query = trpc.kidspark.lessons.useQuery(undefined, { enabled: !localDemo });
+  const auth = useAuth();
+  const query = trpc.kidspark.lessons.useQuery(undefined, { enabled: !localDemo && auth.isAuthenticated });
   const lessons = localDemo ? localDemoLessons : query.data;
   const isLoading = !localDemo && query.isLoading;
   const [subject, setSubject] = useState<"all" | "math" | "english" | "science">("all");
+
+  if (!localDemo && auth.isLoading) return <p className="p-8 text-center">Checking sign-in…</p>;
+  if (!localDemo && !auth.isAuthenticated) return (
+    <div className="p-8 text-center">
+      <Button asChild><Link to="/login">Sign in to start learning</Link></Button>
+    </div>
+  );
 
   const filtered = lessons?.filter((l) => subject === "all" || l.subject === subject) ?? [];
 
@@ -38,6 +47,10 @@ export default function LearnMap() {
 
         {isLoading ? (
           <p className="text-center">Loading...</p>
+        ) : query.isError ? (
+          <p className="text-center" role="alert">Lessons couldn’t be loaded.</p>
+        ) : filtered.length === 0 ? (
+          <p className="text-center">No lessons in this category yet.</p>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map((lesson) => (

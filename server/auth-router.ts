@@ -1,7 +1,7 @@
-import * as cookie from "cookie";
-import { Session } from "@contracts/constants";
-import { getSessionCookieOptions } from "./lib/cookies";
-import { createRouter, authedQuery } from "./middleware";
+import { TRPCError } from "@trpc/server";
+import { ErrorMessages } from "../contracts/constants.js";
+import { upsertUser } from "./queries/users.js";
+import { createRouter, authedQuery, publicMutation } from "./middleware.js";
 
 export const authRouter = createRouter({
   me: authedQuery.query(({ ctx }) => ({
@@ -10,18 +10,22 @@ export const authRouter = createRouter({
     avatar: ctx.user.avatar,
     role: ctx.user.role,
   })),
-  logout: authedQuery.mutation(async ({ ctx }) => {
-    const opts = getSessionCookieOptions(ctx.req.headers);
-    ctx.resHeaders.append(
-      "set-cookie",
-      cookie.serialize(Session.cookieName, "", {
-        httpOnly: opts.httpOnly,
-        path: opts.path,
-        sameSite: opts.sameSite?.toLowerCase() as "lax" | "none",
-        secure: opts.secure,
-        maxAge: 0,
-      }),
-    );
+  sync: publicMutation.mutation(async ({ ctx }) => {
+    const identity = ctx.firebaseIdentity;
+    if (!identity) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: ErrorMessages.unauthenticated,
+      });
+    }
+
+    await upsertUser({
+      firebaseUid: identity.uid,
+      name: identity.name,
+      avatar: identity.avatar,
+      lastSignInAt: new Date(),
+    });
+
     return { success: true };
   }),
 });

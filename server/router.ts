@@ -1,7 +1,7 @@
-import { authRouter } from "./auth-router";
-import { adminRouter } from "./admin-router";
-import { kidsparkRouter } from "./kidspark-router";
-import { createRouter, publicQuery } from "./middleware";
+import { authRouter } from "./auth-router.js";
+import { adminRouter } from "./admin-router.js";
+import { kidsparkRouter } from "./kidspark-router.js";
+import { createRouter, publicQuery } from "./middleware.js";
 
 export const appRouter = createRouter({
   ping: publicQuery.query(() => ({ ok: true, ts: Date.now() })),

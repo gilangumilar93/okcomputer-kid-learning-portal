@@ -1,27 +1,33 @@
 import { eq } from "drizzle-orm";
-import { env } from "../lib/env";
-import { users } from "@db/schema";
-import { getDb } from "./connection";
+import { env } from "../lib/env.js";
+import { users } from "../../db/schema.js";
+import { getDb } from "./connection.js";
 
-type UpsertUserInput = {
-  unionId: string;
+export type UpsertUserInput = {
+  firebaseUid: string;
   name: string;
   avatar: string;
   lastSignInAt: Date;
 };
 
-export async function findUserByUnionId(unionId: string) {
+export async function findUserByFirebaseUid(firebaseUid: string) {
   const [user] = await getDb()
     .select()
     .from(users)
-    .where(eq(users.unionId, unionId))
+    .where(eq(users.firebaseUid, firebaseUid))
     .limit(1);
 
   return user;
 }
 
 export async function upsertUser(input: UpsertUserInput) {
-  const isOwner = input.unionId === env.ownerUnionId;
+  const isOwner = input.firebaseUid === env.ownerFirebaseUid;
+  const user = {
+    firebaseUid: input.firebaseUid,
+    name: input.name,
+    avatar: input.avatar,
+    lastSignInAt: input.lastSignInAt,
+  };
   const updates: Partial<typeof users.$inferInsert> = {
     name: input.name,
     avatar: input.avatar,
@@ -33,6 +39,6 @@ export async function upsertUser(input: UpsertUserInput) {
 
   await getDb()
     .insert(users)
-    .values({ ...input, role: isOwner ? "admin" : "parent" })
+    .values({ ...user, role: isOwner ? "admin" : "parent" })
     .onDuplicateKeyUpdate({ set: updates });
 }

@@ -1,21 +1,26 @@
-import { getDb } from "../server/queries/connection";
-import { lessons } from "./schema";
+import "dotenv/config";
+import { drizzle } from "drizzle-orm/mysql2";
+import { createConnection } from "mysql2/promise";
 import { CURRICULUM } from "../server/queries/curriculum";
+import { lessons } from "./schema";
 
 async function seed() {
-  const db = getDb();
-  console.log("Seeding curriculum...");
-  for (const lesson of CURRICULUM) {
-    await db.insert(lessons).values({
-      subject: lesson.subject,
-      title: lesson.title,
-      subtitle: lesson.subtitle,
-      emoji: lesson.emoji,
-      sortOrder: lesson.sortOrder,
-      questions: lesson.questions,
-    });
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is required");
+  const connection = await createConnection(url);
+  try {
+    const db = drizzle(connection);
+    for (const { curriculumKey, ...contents } of CURRICULUM) {
+      await db.insert(lessons).values({ curriculumKey, ...contents })
+        .onDuplicateKeyUpdate({ set: contents });
+    }
+    console.log(`Seeded ${CURRICULUM.length} built-in lessons.`);
+  } finally {
+    await connection.end();
   }
-  console.log("Done.");
 }
 
-seed().catch(console.error);
+seed().catch(() => {
+  console.error("Curriculum seed failed. Check DATABASE_URL and apply the database schema first.");
+  process.exitCode = 1;
+});

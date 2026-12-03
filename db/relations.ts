@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { kids, lessons, progress, users } from "./schema";
+import { kids, lessons, progress, users } from "./schema.js";
 
 export const usersRelations = relations(users, ({ many }) => ({
   kids: many(kids),

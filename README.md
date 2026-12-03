@@ -1,63 +1,99 @@
 # OKComputer Kid Learning Portal
 
-A full-stack interactive learning platform for kids, built with React, TypeScript, Vite, tRPC, Hono, and Drizzle ORM. Features a parent dashboard, curriculum map, lesson playback, and KidsPark-themed experiences.
+A full-stack interactive learning platform for kids, built with React, TypeScript, Vite, tRPC, Hono, and Drizzle ORM. It includes a parent dashboard, curriculum map, lesson playback, and KidsPark-themed experiences.
 
-## Tech Stack
+## Tech stack
 
-- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, React Router
-- **Backend**: Hono, tRPC, Node.js
-- **Database**: MySQL + Drizzle ORM
-- **Auth**: Kimi OAuth with server-side sessions and an owner-configured admin role
-- **Other**: Framer Motion, Recharts, TanStack Query
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, React Router
+- **Backend:** Hono, tRPC, Node.js
+- **Database:** MySQL + Drizzle ORM
+- **Authentication:** Firebase Authentication with Google and email/password providers
+- **Other:** Framer Motion, Recharts, TanStack Query
 
-## Getting Started
+## Getting started
 
 ### Prerequisites
 
 - Node.js 20+
 - MySQL database
-- Kimi OAuth application credentials
+- Firebase project with Authentication enabled
+
+In the Firebase console, enable the Google and Email/Password sign-in providers. Add `localhost` and your production site domain to Firebase Authentication's authorized domains.
 
 ### Setup
 
 ```bash
-# Install dependencies
 npm install
-
-# Copy environment template
 cp .env.example .env
-# Edit .env with the database URL, Kimi OAuth URLs and credentials, APP_BASE_URL, and OWNER_UNION_ID
+```
 
-# Generate and push database schema
-npm run db:generate
+Add the Firebase web app configuration to the `VITE_FIREBASE_*` values. Add a Firebase Admin service account to the server-only `FIREBASE_*` values, set `OWNER_FIREBASE_UID`, and provide `DATABASE_URL`. The admin private key must remain server-side.
+
+```bash
 npm run db:push
-
-# Start development server
+npm run db:seed
 npm run dev
 ```
 
-### Scripts
+For a local sample experience, set `VITE_LOCAL_DEMO=true`. It uses browser-local sample data and does not connect to Firebase or the application database.
 
-| Command          | Description                          |
-|------------------|--------------------------------------|
-| `npm run dev`    | Start Vite dev server                |
-| `npm run build`  | Production build                     |
-| `npm run start`  | Run production server                |
-| `npm run db:push`| Push Drizzle schema to database      |
-| `npm run lint`   | Run ESLint                           |
-| `npm run test`   | Run Vitest                           |
+## Authentication and admin setup
 
-## Project Structure
+The login page supports Google sign-in and email/password accounts. Email/password accounts must verify their email before they can use the app. The backend verifies Firebase ID tokens with the Admin SDK, checks revocation and email verification, and creates or updates the local user record.
 
-```
+Set `OWNER_FIREBASE_UID` to the administrator's Firebase UID. The backend assigns that account the admin role; client requests cannot set roles. Find the UID in Firebase Console under **Authentication → Users**. Apply the schema change with `npm run db:push` before deploying; the existing user ID column is widened to hold Firebase UIDs.
+
+The old sign-in provider's user IDs are not Firebase UIDs. Existing user rows and their linked family data are preserved by the schema change, but will not automatically attach to a newly created Firebase account. If the production database already contains families, verify each account and replace its existing `union_id` with that user's Firebase UID before they sign in with Firebase. Do not link accounts from an unverified email address alone.
+
+### Parent progress
+
+A single parent account owns one recent lesson history. No child profile is required. Apply the schema to an isolated staging database using `npm run db:push`, then run `npm run db:seed` with the same database URL. The `parent_lesson_attempts` table is additive. The twelve age-five lessons (four each in Math, Science, and English) and three original samples receive stable keys. The age-five lessons include a parent read-aloud activity and feedback after each question. Rerunning the seed updates those keyed lessons without changing their IDs or modifying unkeyed lessons; it does not backfill lessons inserted by older seed scripts.
+
+Staging release gate: sign in as a test parent, finish a seeded lesson, check that it appears on the dashboard after signing out and back in, then sign in as a second test parent and verify they start with an empty history. Use fictional data only until this passes. Demo mode displays scores without saving them.
+
+## GitHub and Vercel
+
+The repository `gilangumilar93/okcomputer-kid-learning-portal` is connected to Vercel. Pull requests create Preview deployments, and merges to `main` deploy the production branch.
+
+For Preview deployments, `VITE_LOCAL_DEMO=true` enables only sample data. For Production, configure these variables in Vercel:
+
+- `DATABASE_URL`
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_APP_ID`
+- `FIREBASE_PROJECT_ID` (same project as `VITE_FIREBASE_PROJECT_ID`)
+- `FIREBASE_CLIENT_EMAIL`
+- `FIREBASE_PRIVATE_KEY` (encrypted server-side variable)
+- `OWNER_FIREBASE_UID`
+- `NODE_OPTIONS=--experimental-require-module` (Vercel Node.js compatibility for Firebase Admin’s transitive dependencies; apply only to environments running real authentication)
+- `VITE_LOCAL_DEMO=false`
+
+Do not put the Admin SDK private key or database credentials in GitHub or `VITE_*` variables. The `VITE_FIREBASE_*` values configure the browser SDK and are public Firebase app settings.
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Build the frontend and server bundle |
+| `npm run start` | Run the production server |
+| `npm run db:push` | Push the Drizzle schema to MySQL |
+| `npm run db:seed` | Insert or update the built-in curriculum in the selected database |
+| `npm run lint` | Run ESLint |
+| `npm run test` | Run Vitest |
+
+## Project structure
+
+```text
 ├── src/                  # Frontend React app
-│   ├── pages/            # Home, LearnMap, LessonPlay, ParentDashboard, Login
-│   ├── components/       # UI components (shadcn) + AuthLayout
+│   ├── pages/            # Home, LearnMap, LessonPlay, dashboards, Login
+│   ├── components/       # UI components and AuthLayout
 │   └── hooks/            # Auth and mobile hooks
-├── api/                  # Single Vercel catch-all function
-├── server/               # Hono routes, queries, and OAuth integration
-│   ├── queries/          # Curriculum, kidspark, users
-│   └── kimi/             # Auth integration
+├── api/                  # Vercel tRPC entry point
+├── server/               # Hono routes, queries, and Firebase verification
+│   ├── queries/          # Curriculum, kidspark, and users
+│   └── firebase/         # Firebase Admin ID-token validation
 ├── db/                   # Drizzle schema and migrations
 └── contracts/            # Shared types and constants
 ```
@@ -67,20 +103,10 @@ npm run dev
 - Interactive learning map and lesson playback
 - Parent dashboard for progress tracking
 - Curriculum management
-- KidsPark themed UI
-- Secure parent/child authentication flow
-- Admin dashboard at `/admin`, available only to the configured owner account
-
-## Authentication and admin setup
-
-The sign-in button starts a Kimi OAuth authorization-code flow. Register this exact callback URL with the OAuth application:
-
-```text
-https://<your-domain>/api/oauth/callback
-```
-
-Set `APP_BASE_URL` to the canonical HTTPS origin used by OAuth, and register the callback URL above with the Kimi application. Set `OWNER_UNION_ID` to the Kimi `user_id` for the account that should be an administrator. That account is promoted to the `admin` role during OAuth sign-in; browser requests cannot set or change roles. Set the same required server environment variables in each deployment environment. `VITE_LOCAL_DEMO=true` is for sample data only and should not be enabled in production.
+- KidsPark-themed UI
+- Parent authentication
+- Admin dashboard at `/admin`, available only to the configured Firebase UID
 
 ## License
 
-Private / personal project — see repo settings.
+Private / personal project — see repository settings.

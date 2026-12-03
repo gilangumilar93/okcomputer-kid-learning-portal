@@ -1,7 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
-import { kids, lessons, progress } from "@db/schema";
-import { getDb } from "./connection";
+import { kids, lessons, progress } from "../../db/schema.js";
+import { parentGuideFor } from "./curriculum.js";
+import { getDb } from "./connection.js";
 
 type NewKid = {
   parentId: number;
@@ -56,10 +57,11 @@ export async function deleteKid(parentId: number, kidId: number) {
 }
 
 export async function listLessons() {
-  return getDb()
+  const rows = await getDb()
     .select()
     .from(lessons)
     .orderBy(asc(lessons.sortOrder), asc(lessons.id));
+  return rows.map(lesson => ({ ...lesson, guide: parentGuideFor(lesson.curriculumKey) }));
 }
 
 export async function getKidProgress(parentId: number, kidId: number) {
