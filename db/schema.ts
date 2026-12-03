@@ -1,6 +1,5 @@
 import {
   mysqlTable,
-  serial,
   varchar,
   timestamp,
   int,
@@ -12,7 +11,7 @@ import {
 } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
-  id: serial("id").primaryKey(),
+  id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
   // Keep the existing column name so existing account rows survive the provider migration.
   firebaseUid: varchar("union_id", { length: 128 }).notNull().unique(),
   name: varchar("name", { length: 100 }),
@@ -26,7 +25,7 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 
 export const kids = mysqlTable("kids", {
-  id: serial("id").primaryKey(),
+  id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
   parentId: int("parent_id").notNull(),
   name: varchar("name", { length: 20 }).notNull(),
   avatar: varchar("avatar", { length: 8 }).notNull(),
@@ -37,7 +36,8 @@ export const kids = mysqlTable("kids", {
 export type Kid = typeof kids.$inferSelect;
 
 export const lessons = mysqlTable("lessons", {
-  id: serial("id").primaryKey(),
+  id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+  curriculumKey: varchar("curriculum_key", { length: 64 }).unique(),
   subject: mysqlEnum("subject", ["math", "english", "science"]).notNull(),
   title: varchar("title", { length: 100 }).notNull(),
   subtitle: varchar("subtitle", { length: 200 }),
@@ -57,7 +57,7 @@ export type LessonQuestion = {
 };
 
 export const progress = mysqlTable("progress", {
-  id: serial("id").primaryKey(),
+  id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
   kidId: int("kid_id").notNull(),
   lessonId: int("lesson_id").notNull(),
   correct: int("correct").default(0),
@@ -70,7 +70,7 @@ export type Progress = typeof progress.$inferSelect;
 
 // Parent-owned lesson history; no child account or child profile is required.
 export const parentLessonAttempts = mysqlTable("parent_lesson_attempts", {
-  id: serial("id").primaryKey(),
+  id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
   parentId: bigint("parent_id", { mode: "number", unsigned: true }).notNull(),
   lessonId: bigint("lesson_id", { mode: "number", unsigned: true }).notNull(),
   attemptId: varchar("attempt_id", { length: 36 }).notNull(),

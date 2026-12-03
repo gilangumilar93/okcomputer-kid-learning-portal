@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import { CURRICULUM } from "./curriculum";
 
 describe("curriculum seed data", () => {
+  it("uses a stable unique key for each built-in lesson", () => {
+    expect(CURRICULUM.map((lesson) => lesson.curriculumKey)).toEqual([
+      "math-number-adventure",
+      "english-meet-the-animals",
+      "science-weather-watcher",
+    ]);
+  });
+
   it("includes lessons for each learning subject", () => {
     expect(new Set(CURRICULUM.map((lesson) => lesson.subject))).toEqual(
       new Set(["math", "english", "science"]),

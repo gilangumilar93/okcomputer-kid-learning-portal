@@ -1,6 +1,7 @@
 import type { LessonQuestion } from "@db/schema";
 
 type CurriculumLesson = {
+  curriculumKey: string;
   subject: "math" | "english" | "science";
   title: string;
   subtitle: string;
@@ -11,6 +12,7 @@ type CurriculumLesson = {
 
 export const CURRICULUM: CurriculumLesson[] = [
   {
+    curriculumKey: "math-number-adventure",
     subject: "math",
     title: "Number Adventure",
     subtitle: "Practice addition up to 10",
@@ -22,6 +24,7 @@ export const CURRICULUM: CurriculumLesson[] = [
     ],
   },
   {
+    curriculumKey: "english-meet-the-animals",
     subject: "english",
     title: "Meet the Animals",
     subtitle: "Learn the names of familiar animals",
@@ -33,6 +36,7 @@ export const CURRICULUM: CurriculumLesson[] = [
     ],
   },
   {
+    curriculumKey: "science-weather-watcher",
     subject: "science",
     title: "Weather Watcher",
     subtitle: "Explore different kinds of weather",

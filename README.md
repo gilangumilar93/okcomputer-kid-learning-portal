@@ -31,6 +31,7 @@ Add the Firebase web app configuration to the `VITE_FIREBASE_*` values. Add a Fi
 
 ```bash
 npm run db:push
+npm run db:seed
 npm run dev
 ```
 
@@ -46,7 +47,7 @@ The old sign-in provider's user IDs are not Firebase UIDs. Existing user rows an
 
 ### Parent progress
 
-A single parent account owns one recent lesson history. No child profile is required. Apply the schema to an isolated staging database and seed the curriculum before testing; the new `parent_lesson_attempts` table is additive.
+A single parent account owns one recent lesson history. No child profile is required. Apply the schema to an isolated staging database using `npm run db:push`, then run `npm run db:seed` with the same database URL. The `parent_lesson_attempts` table is additive. On a fresh database the three built-in lessons receive stable keys. Rerunning the seed updates those keyed lessons without changing their IDs or modifying unkeyed lessons; it does not backfill lessons inserted by older seed scripts.
 
 Staging release gate: sign in as a test parent, finish a seeded lesson, check that it appears on the dashboard after signing out and back in, then sign in as a second test parent and verify they start with an empty history. Use fictional data only until this passes. Demo mode displays scores without saving them.
 
@@ -77,6 +78,7 @@ Do not put the Admin SDK private key or database credentials in GitHub or `VITE_
 | `npm run build` | Build the frontend and server bundle |
 | `npm run start` | Run the production server |
 | `npm run db:push` | Push the Drizzle schema to MySQL |
+| `npm run db:seed` | Insert or update the built-in curriculum in the selected database |
 | `npm run lint` | Run ESLint |
 | `npm run test` | Run Vitest |
 
