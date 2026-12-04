@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isLocalDemoEnabled, startLocalDemoSession } from "@/lib/local-demo";
 import { firebaseAuth, firebaseAuthConfigured } from "@/lib/firebase";
-import { trpc } from "@/providers/trpc-client";
+import { createAccountClient } from "@/lib/account-session";
 
 type FormMode = "sign-in" | "create-account";
 
@@ -50,8 +50,6 @@ function firebaseErrorMessage(error: unknown) {
 export default function Login() {
   const navigate = useNavigate();
   const localDemo = isLocalDemoEnabled();
-  const syncAccount = trpc.auth.sync.useMutation();
-  const utils = trpc.useUtils();
   const [mode, setMode] = useState<FormMode>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -72,8 +70,8 @@ export default function Login() {
     }
 
     await user.getIdToken(true);
-    await syncAccount.mutateAsync();
-    await utils.auth.me.invalidate();
+    await createAccountClient(user, () => auth.currentUser).auth.sync.mutate();
+    if (auth.currentUser !== user) return;
     navigate("/");
   };
 
