@@ -58,7 +58,10 @@ export default function CountTheStars({ lessonId, parentId }: { lessonId: number
   const attemptId = useRef<string | null>(null);
   const utils = trpc.useUtils();
   const completion = trpc.kidspark.completeParentLesson.useMutation({
-    onSuccess: () => { void utils.kidspark.parentHistory.invalidate({ parentId }); },
+    onSuccess: () => {
+      void utils.kidspark.parentHistory.invalidate({ parentId });
+      void utils.kidspark.learningPlan.invalidate({ parentId });
+    },
   });
   const round = COUNT_STARS_ROUNDS[choices.length];
   const total = COUNT_STARS_ROUNDS.length;
@@ -80,14 +83,14 @@ export default function CountTheStars({ lessonId, parentId }: { lessonId: number
       </header>
       <main className="mx-auto max-w-xl px-4 py-5">
         <section className="space-y-5 rounded-3xl border border-violet-100 bg-white p-5 text-center shadow-sm sm:p-8">
-          <p className="text-sm font-semibold text-violet-800">Arshila · Math pilot</p>
+          <p className="text-sm font-semibold text-violet-800">Arsyila · Math pilot</p>
           <h1 className="text-3xl font-bold">Count the Stars</h1>
           {round ? (
             <PlayRound key={choices.length} round={round} last={choices.length === total - 1} onNext={next} />
           ) : (
             <div className="space-y-4">
               <Star aria-hidden="true" className="mx-auto h-14 w-14 fill-amber-300 text-amber-800" />
-              <p className="text-2xl font-semibold">You earned a star!</p>
+              <p className="text-2xl font-semibold">You finished Count the Stars!</p>
               <div aria-live="polite">
                 {completion.isPending && <p>Saving to Parent Progress…</p>}
                 {completion.isSuccess && <p>Saved to Parent Progress.</p>}

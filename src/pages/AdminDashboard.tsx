@@ -50,7 +50,7 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="bg-white border-b px-6 py-4 flex items-center justify-between">
-        <Link to="/" className="font-bold text-sky-700">KidSpark</Link>
+        <Link to="/" className="font-bold text-sky-700">Arsyila</Link>
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" size="sm">
             <Link to="/parent">Parent Dashboard</Link>

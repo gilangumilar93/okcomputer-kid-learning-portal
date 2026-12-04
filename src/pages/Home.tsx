@@ -10,7 +10,7 @@ export default function Home() {
     <div className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-amber-50">
       <header className="flex items-center justify-between px-6 py-4">
         <div className="flex items-center gap-2 text-2xl font-bold text-sky-700">
-          <span>🌟</span> KidSpark
+          <span>🌟</span> Arsyila
         </div>
         <div className="flex gap-2">
           {user ? (

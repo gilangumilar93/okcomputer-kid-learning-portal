@@ -38,7 +38,7 @@ export type Kid = typeof kids.$inferSelect;
 export const lessons = mysqlTable("lessons", {
   id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
   curriculumKey: varchar("curriculum_key", { length: 64 }).unique(),
-  subject: mysqlEnum("subject", ["math", "english", "science"]).notNull(),
+  subject: mysqlEnum("subject", ["math", "english", "science", "coding"]).notNull(),
   title: varchar("title", { length: 100 }).notNull(),
   subtitle: varchar("subtitle", { length: 200 }),
   emoji: varchar("emoji", { length: 8 }),
@@ -82,3 +82,8 @@ export const parentLessonAttempts = mysqlTable("parent_lesson_attempts", {
   uniqueIndex("parent_attempt_unique").on(table.parentId, table.attemptId),
   index("parent_history_order").on(table.parentId, table.completedAt, table.id),
 ]);
+
+export const parentLearningSettings = mysqlTable("parent_learning_settings", {
+  parentId: bigint("parent_id", { mode: "number", unsigned: true }).primaryKey(),
+  mode: mysqlEnum("mode", ["guided", "free"]).notNull().default("guided"),
+});

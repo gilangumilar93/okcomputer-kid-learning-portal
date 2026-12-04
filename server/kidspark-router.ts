@@ -11,7 +11,15 @@ import {
   recordProgress,
 } from "./queries/kidspark.js";
 
-import { findProgressLesson, listParentAttempts, saveParentAttempt } from "./queries/parent-progress.js";
+import { findProgressLesson, getLearningPlan, listParentAttempts, saveLearningMode, saveParentAttempt } from "./queries/parent-progress.js";
+
+import { isTrackedLesson, lessonAccess, MODES, ROBOT_PATH_KEY } from "../contracts/learning.js";
+import { DIRECTIONS, ROBOT_PUZZLES, solvedRobotLesson } from "../contracts/robot-path.js";
+
+const parentScope = z.object({ parentId: z.number().int().positive() });
+const assertParentScope = (sessionId: number, parentId: number) => {
+  if (sessionId !== parentId) throw new TRPCError({ code: "FORBIDDEN", message: "Progress is private to this account." });
+};
 
 export const kidsparkRouter = createRouter({
   // Child profiles
@@ -52,6 +60,24 @@ export const kidsparkRouter = createRouter({
       recordProgress({ parentId: ctx.user.id, ...input }),
     ),
 
+  learningPlan: authedQuery.input(parentScope).query(({ ctx, input }) => {
+    assertParentScope(ctx.user.id, input.parentId);
+    return getLearningPlan(ctx.user.id);
+  }),
+  setLearningMode: authedQuery.input(z.object({ mode: z.enum(MODES) })).mutation(({ ctx, input }) =>
+    saveLearningMode(ctx.user.id, input.mode),
+  ),
+  completeRobotPath: authedQuery.input(z.object({
+    lessonId: z.number().int().positive(),
+    attemptId: z.string().uuid(),
+    routes: z.array(z.array(z.enum(DIRECTIONS)).max(5)).length(ROBOT_PUZZLES.length),
+  })).mutation(async ({ ctx, input }) => {
+    const lesson = await findProgressLesson(input.lessonId);
+    if (lesson?.curriculumKey !== ROBOT_PATH_KEY) throw new TRPCError({ code: "NOT_FOUND", message: "Robot Path not found." });
+    if (!solvedRobotLesson(input.routes)) throw new TRPCError({ code: "BAD_REQUEST", message: "Reach the star in each puzzle before saving." });
+    await saveParentAttempt(ctx.user.id, { attemptId: input.attemptId, lessonId: input.lessonId, correct: ROBOT_PUZZLES.length, total: ROBOT_PUZZLES.length });
+    return { saved: true };
+  }),
   // The input scopes the client cache; authorization comes from the verified session.
   parentHistory: authedQuery
     .input(z.object({ parentId: z.number().int().positive() }))
@@ -72,6 +98,16 @@ export const kidsparkRouter = createRouter({
       const lesson = await findProgressLesson(input.lessonId);
       if (!lesson) throw new TRPCError({ code: "NOT_FOUND", message: "Lesson not found." });
 
+      if (lesson.curriculumKey === ROBOT_PATH_KEY) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Complete the Robot Path puzzles before saving." });
+      }
+      if (isTrackedLesson(lesson.curriculumKey)) {
+        const { mode, entries } = await getLearningPlan(ctx.user.id);
+        const completedKeys = new Set(entries.flatMap(({ key }) => key ? [key] : []));
+        if (!lessonAccess(lesson.curriculumKey, mode, completedKeys)) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Finish the previous level first." });
+        }
+      }
       const questions = lesson.questions;
       if (!questions || questions.length !== input.answers.length ||
           input.answers.some((answer, i) => answer >= questions[i].options.length)) {

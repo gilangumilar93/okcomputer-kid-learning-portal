@@ -3,11 +3,18 @@ import type { TrpcContext } from "./context";
 
 const repo = vi.hoisted(() => {
   const rows = new Map<number, Map<string, unknown>>();
+  const settings = new Map<number, "guided" | "free">();
   return {
-    rows,
+    rows, settings,
     findLesson: vi.fn(async (id: number) => id === 1 ? {
       questions: [{ options: ["A", "B"], answer: 1 }, { options: ["A", "B"], answer: 0 }],
-    } : undefined),
+    } : id === 2 ? { curriculumKey: "math-count-it-once", questions: [{ options: ["A", "B"], answer: 0 }] }
+      : id === 3 ? { curriculumKey: "coding-robot-path", questions: null } : undefined),
+    plan: vi.fn(async (parentId: number) => ({ mode: settings.get(parentId) ?? "guided", entries: [] })),
+    mode: vi.fn(async (parentId: number, mode: "guided" | "free") => {
+      settings.set(parentId, mode);
+      return { saved: true };
+    }),
     save: vi.fn(async (parentId: number, attempt: { attemptId: string }) => {
       const history = rows.get(parentId) ?? new Map();
       if (!history.has(attempt.attemptId)) history.set(attempt.attemptId, attempt);
@@ -20,6 +27,8 @@ vi.mock("./queries/parent-progress", () => ({
   findProgressLesson: repo.findLesson,
   saveParentAttempt: repo.save,
   listParentAttempts: repo.history,
+  getLearningPlan: repo.plan,
+  saveLearningMode: repo.mode,
 }));
 vi.mock("./queries/kidspark", () => ({
   createKid: vi.fn(), deleteKid: vi.fn(), getKidProgress: vi.fn(),
@@ -35,7 +44,7 @@ function caller(id?: number) {
 }
 
 describe("parent lesson progress", () => {
-  beforeEach(() => { repo.rows.clear(); vi.clearAllMocks(); });
+  beforeEach(() => { repo.rows.clear(); repo.settings.clear(); vi.clearAllMocks(); });
 
   it("scores and saves under the signed-in parent, with separate histories", async () => {
     await expect(caller(10).completeParentLesson(attempt)).resolves.toEqual({ saved: true });
@@ -57,5 +66,28 @@ describe("parent lesson progress", () => {
     await expect(caller(10).completeParentLesson({ ...attempt, answers: [1] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
     await expect(caller(10).completeParentLesson({ ...attempt, answers: [1, 9] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(repo.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("Arsyila authenticated learning", () => {
+  beforeEach(() => { repo.rows.clear(); repo.settings.clear(); vi.clearAllMocks(); });
+
+  it("keeps parent mode and lesson access scoped to the signed-in account", async () => {
+    await expect(caller().setLearningMode({ mode: "free" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller(10).learningPlan({ parentId: 20 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller(10).completeParentLesson({ ...attempt, lessonId: 2, answers: [0] })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller(10).setLearningMode({ mode: "free" })).resolves.toMatchObject({ saved: true });
+    await expect(caller(10).completeParentLesson({ ...attempt, lessonId: 2, answers: [0] })).resolves.toMatchObject({ saved: true });
+    await expect(caller(20).learningPlan({ parentId: 20 })).resolves.toMatchObject({ mode: "guided" });
+  });
+
+  it("verifies robot routes, saves under the parent, and rejects use of the quiz endpoint", async () => {
+    const robot = { lessonId: 3, attemptId: attempt.attemptId, routes: [["right", "right"], ["down", "right", "right"], ["right", "down", "right", "down"]] } as Parameters<ReturnType<typeof caller>["completeRobotPath"]>[0];
+    await expect(caller().completeRobotPath(robot)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller(10).completeRobotPath({ ...robot, routes: [["left"], [], []] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(caller(10).completeParentLesson({ ...attempt, lessonId: 3 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(repo.save).not.toHaveBeenCalled();
+    await expect(caller(10).completeRobotPath(robot)).resolves.toMatchObject({ saved: true });
+    expect(await caller(10).parentHistory({ parentId: 10 })).toEqual([expect.objectContaining({ lessonId: 3, correct: 3, total: 3 })]);
   });
 });

@@ -144,7 +144,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-sky-100 to-white p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl text-center">KidSpark Sign In</CardTitle>
+          <CardTitle className="text-2xl text-center">Arsyila Sign In</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-center text-muted-foreground">

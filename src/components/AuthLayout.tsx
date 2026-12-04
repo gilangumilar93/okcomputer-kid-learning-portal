@@ -6,7 +6,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-gradient-to-br from-sky-100 to-indigo-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-6">
-          <Link to="/" className="text-3xl font-bold text-sky-700">🌟 KidSpark</Link>
+          <Link to="/" className="text-3xl font-bold text-sky-700">🌟 Arsyila</Link>
         </div>
         {children}
       </div>

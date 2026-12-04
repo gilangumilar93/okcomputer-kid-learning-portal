@@ -1,3 +1,5 @@
+import RobotPath from "./RobotPath";
+import { lessonAccess, ROBOT_PATH_KEY } from "@contracts/learning";
 import CountTheStars from "./CountTheStars";
 import { COUNT_STARS_KEY } from "@/lib/count-stars";
 import { useRef, useState } from "react";
@@ -17,6 +19,7 @@ export default function LessonPlay() {
   const localDemo = isLocalDemoEnabled();
   const { user, isLoading, isAuthenticated } = useAuth();
   const query = trpc.kidspark.lessons.useQuery(undefined, { enabled: !localDemo && isAuthenticated });
+  const plan = trpc.kidspark.learningPlan.useQuery({ parentId: user?.id ?? 0 }, { enabled: !localDemo && isAuthenticated && !!user });
   const lesson = (localDemo ? localDemoLessons : query.data)?.find((l) => l.id === lessonId);
 
   if (!localDemo && isLoading) return <div className="p-8 text-center">Checking sign-in…</div>;
@@ -26,6 +29,16 @@ export default function LessonPlay() {
   if (query.isLoading) return <div className="p-8 text-center">Loading lesson…</div>;
   if (query.isError) return <div className="p-8 text-center" role="alert">Lesson couldn’t be loaded.</div>;
   if (!lesson) return <div className="p-8 text-center">Lesson not found.</div>;
+  const lessonKey = "curriculumKey" in lesson ? lesson.curriculumKey : null;
+  if (!localDemo && user) {
+    if (plan.isPending) return <div className="p-8 text-center">Loading learning path…</div>;
+    if (plan.isError) return <div className="p-8 text-center" role="alert">Learning path couldn’t be loaded.</div>;
+    const completed = new Set(plan.data.entries.flatMap(({ key }) => key ? [key] : []));
+    if (!lessonAccess(lessonKey, plan.data.mode, completed)) return (
+      <div className="p-8 text-center">Finish the previous level first. <Link className="underline" to="/learn">Back to lessons</Link></div>
+    );
+    if (lessonKey === ROBOT_PATH_KEY) return <RobotPath key={`${user.id}:${lesson.id}`} lessonId={lesson.id} parentId={user.id} />;
+  }
   if (!lesson.questions?.length) return <div className="p-8 text-center">This lesson has no questions yet.</div>;
 
   if (!localDemo && user && "curriculumKey" in lesson && lesson.curriculumKey === COUNT_STARS_KEY) {
@@ -51,7 +64,10 @@ function LessonSession({ lesson, guide, localDemo, parentId }: {
   const utils = trpc.useUtils();
   const completion = trpc.kidspark.completeParentLesson.useMutation({
     onSuccess: () => {
-      if (parentId !== undefined) void utils.kidspark.parentHistory.invalidate({ parentId });
+      if (parentId !== undefined) {
+        void utils.kidspark.parentHistory.invalidate({ parentId });
+        void utils.kidspark.learningPlan.invalidate({ parentId });
+      }
     },
   });
 
@@ -136,7 +152,8 @@ function LessonSession({ lesson, guide, localDemo, parentId }: {
 
             {finished ? (
               <div className="text-center space-y-4">
-                <p className="text-2xl">Complete! Score: {score}/{questions.length}</p>
+                <p className="text-2xl">⭐ Lesson complete!</p>
+                {localDemo && <p>Score: {score}/{questions.length}</p>}
                 {localDemo ? <p>Demo only. This score isn’t saved.</p> : (
                   <div aria-live="polite">
                     {completion.isPending && <p>Saving progress…</p>}
