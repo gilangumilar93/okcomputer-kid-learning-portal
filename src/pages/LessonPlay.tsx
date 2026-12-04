@@ -1,5 +1,6 @@
 import RobotPath from "./RobotPath";
-import { lessonAccess, ROBOT_PATH_KEY } from "@contracts/learning";
+import { lessonAccess } from "@contracts/learning";
+import { robotLessonFor } from "@contracts/robot-path";
 import CountTheStars from "./CountTheStars";
 import { COUNT_STARS_KEY } from "@/lib/count-stars";
 import { useRef, useState } from "react";
@@ -37,7 +38,8 @@ export default function LessonPlay() {
     if (!lessonAccess(lessonKey, plan.data.mode, completed)) return (
       <div className="p-8 text-center">Finish the previous level first. <Link className="underline" to="/learn">Back to lessons</Link></div>
     );
-    if (lessonKey === ROBOT_PATH_KEY) return <RobotPath key={`${user.id}:${lesson.id}`} lessonId={lesson.id} parentId={user.id} />;
+    const robot = robotLessonFor(lessonKey);
+    if (robot) return <RobotPath key={`${user.id}:${lesson.id}`} lessonId={lesson.id} parentId={user.id} lesson={robot} />;
   }
   if (!lesson.questions?.length) return <div className="p-8 text-center">This lesson has no questions yet.</div>;
 

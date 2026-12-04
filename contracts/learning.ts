@@ -1,12 +1,13 @@
 export const ROBOT_PATH_KEY = "coding-robot-path";
+export const FIX_ROBOT_KEY = "coding-fix-the-robot";
 export const MODES = ["guided", "free"] as const;
 export type LearningMode = (typeof MODES)[number];
 
 export const TRACKS = {
-  math: ["math-count-the-stars", "math-count-it-once", "math-one-for-each", "math-more-fewer-same", "math-join-groups"],
-  english: ["english-hello-goodbye", "english-clap-tap-wave", "english-word-beats", "english-first-sounds"],
-  science: ["science-plant-detective", "science-window-weather-watch", "science-where-did-my-shadow-go", "science-which-one-bends"],
-  coding: [ROBOT_PATH_KEY],
+  math: ["math-count-the-stars", "math-count-it-once", "math-one-for-each", "math-more-fewer-same", "math-join-groups", "math-snack-share"],
+  english: ["english-hello-goodbye", "english-clap-tap-wave", "english-word-beats", "english-first-sounds", "english-rhyme-time"],
+  science: ["science-plant-detective", "science-window-weather-watch", "science-where-did-my-shadow-go", "science-which-one-bends", "science-push-and-pull"],
+  coding: [ROBOT_PATH_KEY, FIX_ROBOT_KEY],
 } satisfies Record<string, string[]>;
 
 export const SUBJECT_LABEL = { math: "Math", english: "English", science: "Science", coding: "Coding for Kids" };

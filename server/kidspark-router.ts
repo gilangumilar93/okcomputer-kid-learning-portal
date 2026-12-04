@@ -13,13 +13,22 @@ import {
 
 import { findProgressLesson, getLearningPlan, listParentAttempts, saveLearningMode, saveParentAttempt } from "./queries/parent-progress.js";
 
-import { isTrackedLesson, lessonAccess, MODES, ROBOT_PATH_KEY } from "../contracts/learning.js";
-import { DIRECTIONS, ROBOT_PUZZLES, solvedRobotLesson } from "../contracts/robot-path.js";
+import { isTrackedLesson, lessonAccess, MODES } from "../contracts/learning.js";
+import { DIRECTIONS, robotLessonFor, solvedRobotLesson } from "../contracts/robot-path.js";
 
 const parentScope = z.object({ parentId: z.number().int().positive() });
 const assertParentScope = (sessionId: number, parentId: number) => {
   if (sessionId !== parentId) throw new TRPCError({ code: "FORBIDDEN", message: "Progress is private to this account." });
 };
+
+async function assertLessonAccess(parentId: number, curriculumKey: string | null | undefined) {
+  if (!isTrackedLesson(curriculumKey)) return;
+  const { mode, entries } = await getLearningPlan(parentId);
+  const completedKeys = new Set(entries.flatMap(({ key }) => key ? [key] : []));
+  if (!lessonAccess(curriculumKey, mode, completedKeys)) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Finish the previous level first." });
+  }
+}
 
 export const kidsparkRouter = createRouter({
   // Child profiles
@@ -70,12 +79,15 @@ export const kidsparkRouter = createRouter({
   completeRobotPath: authedQuery.input(z.object({
     lessonId: z.number().int().positive(),
     attemptId: z.string().uuid(),
-    routes: z.array(z.array(z.enum(DIRECTIONS)).max(5)).length(ROBOT_PUZZLES.length),
+    routes: z.array(z.array(z.enum(DIRECTIONS)).max(5)).length(3),
   })).mutation(async ({ ctx, input }) => {
     const lesson = await findProgressLesson(input.lessonId);
-    if (lesson?.curriculumKey !== ROBOT_PATH_KEY) throw new TRPCError({ code: "NOT_FOUND", message: "Robot Path not found." });
-    if (!solvedRobotLesson(input.routes)) throw new TRPCError({ code: "BAD_REQUEST", message: "Reach the star in each puzzle before saving." });
-    await saveParentAttempt(ctx.user.id, { attemptId: input.attemptId, lessonId: input.lessonId, correct: ROBOT_PUZZLES.length, total: ROBOT_PUZZLES.length });
+    const curriculumKey = lesson?.curriculumKey;
+    const robot = robotLessonFor(curriculumKey);
+    if (!robot || !curriculumKey) throw new TRPCError({ code: "NOT_FOUND", message: "Robot lesson not found." });
+    await assertLessonAccess(ctx.user.id, curriculumKey);
+    if (!solvedRobotLesson(input.routes, curriculumKey)) throw new TRPCError({ code: "BAD_REQUEST", message: "Reach the star in each puzzle before saving." });
+    await saveParentAttempt(ctx.user.id, { attemptId: input.attemptId, lessonId: input.lessonId, correct: robot.puzzles.length, total: robot.puzzles.length });
     return { saved: true };
   }),
   // The input scopes the client cache; authorization comes from the verified session.
@@ -98,16 +110,10 @@ export const kidsparkRouter = createRouter({
       const lesson = await findProgressLesson(input.lessonId);
       if (!lesson) throw new TRPCError({ code: "NOT_FOUND", message: "Lesson not found." });
 
-      if (lesson.curriculumKey === ROBOT_PATH_KEY) {
+      if (robotLessonFor(lesson.curriculumKey)) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Complete the Robot Path puzzles before saving." });
       }
-      if (isTrackedLesson(lesson.curriculumKey)) {
-        const { mode, entries } = await getLearningPlan(ctx.user.id);
-        const completedKeys = new Set(entries.flatMap(({ key }) => key ? [key] : []));
-        if (!lessonAccess(lesson.curriculumKey, mode, completedKeys)) {
-          throw new TRPCError({ code: "FORBIDDEN", message: "Finish the previous level first." });
-        }
-      }
+      await assertLessonAccess(ctx.user.id, lesson.curriculumKey);
       const questions = lesson.questions;
       if (!questions || questions.length !== input.answers.length ||
           input.answers.some((answer, i) => answer >= questions[i].options.length)) {

@@ -10,14 +10,14 @@ describe("curriculum seed data", () => {
     ]));
   });
 
-  it("keeps four read-aloud lessons per age-five course, with stable keys", () => {
+  it("keeps five read-aloud lessons per age-five course, with stable keys", () => {
     const keys = CURRICULUM.map(lesson => lesson.curriculumKey);
     expect(new Set(keys).size).toBe(keys.length);
     expect(parentGuideFor("math-number-adventure")).toBeNull();
     expect(parentGuideFor(null)).toBeNull();
     for (const subject of ["math", "science", "english"]) {
       const lessons = CURRICULUM.filter(lesson => lesson.subject === subject && parentGuideFor(lesson.curriculumKey));
-      expect(lessons).toHaveLength(4);
+      expect(lessons).toHaveLength(5);
       for (const lesson of lessons) {
         expect(parentGuideFor(lesson.curriculumKey)).toMatchObject({
           minutes: 6,

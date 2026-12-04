@@ -4,13 +4,15 @@ import type { TrpcContext } from "./context";
 const repo = vi.hoisted(() => {
   const rows = new Map<number, Map<string, unknown>>();
   const settings = new Map<number, "guided" | "free">();
+  const completedKeys = new Map<number, string[]>();
   return {
-    rows, settings,
+    rows, settings, completedKeys,
     findLesson: vi.fn(async (id: number) => id === 1 ? {
       questions: [{ options: ["A", "B"], answer: 1 }, { options: ["A", "B"], answer: 0 }],
     } : id === 2 ? { curriculumKey: "math-count-it-once", questions: [{ options: ["A", "B"], answer: 0 }] }
-      : id === 3 ? { curriculumKey: "coding-robot-path", questions: null } : undefined),
-    plan: vi.fn(async (parentId: number) => ({ mode: settings.get(parentId) ?? "guided", entries: [] })),
+      : id === 3 ? { curriculumKey: "coding-robot-path", questions: null }
+      : id === 4 ? { curriculumKey: "coding-fix-the-robot", questions: null } : undefined),
+    plan: vi.fn(async (parentId: number) => ({ mode: settings.get(parentId) ?? "guided", entries: (completedKeys.get(parentId) ?? []).map((key) => ({ key })) })),
     mode: vi.fn(async (parentId: number, mode: "guided" | "free") => {
       settings.set(parentId, mode);
       return { saved: true };
@@ -44,7 +46,7 @@ function caller(id?: number) {
 }
 
 describe("parent lesson progress", () => {
-  beforeEach(() => { repo.rows.clear(); repo.settings.clear(); vi.clearAllMocks(); });
+  beforeEach(() => { repo.rows.clear(); repo.settings.clear(); repo.completedKeys.clear(); vi.clearAllMocks(); });
 
   it("scores and saves under the signed-in parent, with separate histories", async () => {
     await expect(caller(10).completeParentLesson(attempt)).resolves.toEqual({ saved: true });
@@ -70,7 +72,7 @@ describe("parent lesson progress", () => {
 });
 
 describe("Arsyila authenticated learning", () => {
-  beforeEach(() => { repo.rows.clear(); repo.settings.clear(); vi.clearAllMocks(); });
+  beforeEach(() => { repo.rows.clear(); repo.settings.clear(); repo.completedKeys.clear(); vi.clearAllMocks(); });
 
   it("keeps parent mode and lesson access scoped to the signed-in account", async () => {
     await expect(caller().setLearningMode({ mode: "free" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
@@ -90,4 +92,18 @@ describe("Arsyila authenticated learning", () => {
     await expect(caller(10).completeRobotPath(robot)).resolves.toMatchObject({ saved: true });
     expect(await caller(10).parentHistory({ parentId: 10 })).toEqual([expect.objectContaining({ lessonId: 3, correct: 3, total: 3 })]);
   });
+
+  it("requires Robot Path for guided debugging, while Free Practice allows it without a prerequisite", async () => {
+    const robot = { lessonId: 4, attemptId: attempt.attemptId, routes: [["right", "right"], ["down", "right", "right"], ["right", "down", "right", "down"]] } as Parameters<ReturnType<typeof caller>["completeRobotPath"]>[0];
+    await expect(caller(10).completeRobotPath(robot)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(repo.save).not.toHaveBeenCalled();
+    repo.completedKeys.set(10, ["coding-robot-path"]);
+    await expect(caller(10).completeParentLesson({ ...attempt, lessonId: 4 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(caller(10).completeRobotPath({ ...robot, routes: [["right", "up"], ...robot.routes.slice(1)] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(caller(10).completeRobotPath(robot)).resolves.toMatchObject({ saved: true });
+    await expect(caller(20).setLearningMode({ mode: "free" })).resolves.toMatchObject({ saved: true });
+    await expect(caller(20).completeRobotPath(robot)).resolves.toMatchObject({ saved: true });
+    expect(await caller(10).parentHistory({ parentId: 10 })).toEqual([expect.objectContaining({ lessonId: 4, correct: 3, total: 3 })]);
+  });
+
 });
