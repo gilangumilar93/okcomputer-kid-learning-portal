@@ -21,6 +21,7 @@ export async function listParentAttempts(parentId: number) {
     id: parentLessonAttempts.id,
     lessonId: parentLessonAttempts.lessonId,
     title: lessons.title,
+    curriculumKey: lessons.curriculumKey,
     correct: parentLessonAttempts.correct,
     total: parentLessonAttempts.total,
     completedAt: parentLessonAttempts.completedAt,

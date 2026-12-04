@@ -1,3 +1,5 @@
+import CountTheStars from "./CountTheStars";
+import { COUNT_STARS_KEY } from "@/lib/count-stars";
 import { useRef, useState } from "react";
 import { useParams, Link } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,10 @@ export default function LessonPlay() {
   if (query.isError) return <div className="p-8 text-center" role="alert">Lesson couldn’t be loaded.</div>;
   if (!lesson) return <div className="p-8 text-center">Lesson not found.</div>;
   if (!lesson.questions?.length) return <div className="p-8 text-center">This lesson has no questions yet.</div>;
+
+  if (!localDemo && user && "curriculumKey" in lesson && lesson.curriculumKey === COUNT_STARS_KEY) {
+    return <CountTheStars key={`${user.id}:${lesson.id}`} lessonId={lesson.id} parentId={user.id} />;
+  }
 
   const guide = "guide" in lesson ? lesson.guide : null;
   return <LessonSession guide={guide} key={`${user?.id ?? "demo"}:${lessonId}`} lesson={lesson} localDemo={localDemo} parentId={user?.id} />;

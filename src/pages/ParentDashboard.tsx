@@ -1,3 +1,4 @@
+import { COUNT_STARS_KEY } from "@/lib/count-stars";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,7 +28,12 @@ function ParentHistory({ parentId }: { parentId: number }) {
               {attempt.completedAt.toLocaleDateString()}
             </time>
           </div>
-          <span>{attempt.correct}/{attempt.total} correct</span>
+          {attempt.curriculumKey === COUNT_STARS_KEY ? (
+            <div className="text-sm">
+              <p>⭐ Completed</p>
+              <p className="text-muted-foreground">{attempt.correct}/{attempt.total} correct on the first try</p>
+            </div>
+          ) : <span>{attempt.correct}/{attempt.total} correct</span>}
         </li>
       ))}
     </ol>
