@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { onAuthStateChanged, type User as FirebaseUser } from "firebase/auth";
 import { trpc } from "@/providers/trpc-client";
 import { firebaseAuth } from "@/lib/firebase";
+import { clearSessionCacheOnIdentityChange } from "./auth-session-cache";
 import {
   getLocalDemoUser,
   isLocalDemoEnabled,
@@ -10,6 +12,9 @@ import {
 
 export function useAuth() {
   const localDemo = isLocalDemoEnabled();
+  const queryClient = useQueryClient();
+  // The first callback also clears data cached while this hook was unmounted.
+  const identityUid = useRef<string | null | undefined>(undefined);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(
     () => firebaseAuth?.currentUser ?? null,
   );
@@ -34,15 +39,24 @@ export function useAuth() {
     return onAuthStateChanged(
       firebaseAuth,
       (user) => {
+        const nextUid = user?.uid ?? null;
+        if (identityUid.current !== nextUid) {
+          clearSessionCacheOnIdentityChange(queryClient);
+          identityUid.current = nextUid;
+        }
         setFirebaseUser(user);
         setAuthReady(true);
       },
       () => {
+        if (identityUid.current !== null) {
+          clearSessionCacheOnIdentityChange(queryClient);
+          identityUid.current = null;
+        }
         setFirebaseUser(null);
         setAuthReady(true);
       },
     );
-  }, [localDemo]);
+  }, [localDemo, queryClient]);
 
   useEffect(() => {
     if (!localDemo) return;
@@ -56,8 +70,13 @@ export function useAuth() {
   }, [localDemo]);
 
   return {
-    user: localDemo ? demoUser : query.data,
-    isLoading: localDemo ? false : !authReady || query.isLoading,
-    isAuthenticated: localDemo ? !!demoUser : !!query.data && !query.error,
+    user:
+      localDemo
+        ? demoUser
+        : authReady && firebaseUser && query.isSuccess
+          ? query.data
+          : undefined,
+    isLoading: localDemo ? false : !authReady || (!!firebaseUser && query.isPending),
+    isAuthenticated: localDemo ? !!demoUser : authReady && !!firebaseUser && query.isSuccess && !!query.data,
   };
 }
