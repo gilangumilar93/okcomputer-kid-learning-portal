@@ -17,4 +17,3 @@ export default defineConfig({
     include: ["api/**/*.test.ts", "api/**/*.spec.ts", "server/**/*.test.ts", "server/**/*.spec.ts", "src/**/*.test.ts"],
   },
 });
-

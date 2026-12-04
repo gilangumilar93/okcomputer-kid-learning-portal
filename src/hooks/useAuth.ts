@@ -80,4 +80,3 @@ export function useAuth() {
     isAuthenticated: localDemo ? !!demoUser : authReady && !!firebaseUser && query.isSuccess && !!query.data,
   };
 }
-

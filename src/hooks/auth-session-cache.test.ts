@@ -59,4 +59,3 @@ describe("Firebase identity cache boundary", () => {
     expect(queryClient.getQueryData(profileKey)).toEqual(parentB);
   });
 });
-

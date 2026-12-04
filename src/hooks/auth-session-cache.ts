@@ -4,4 +4,3 @@ export function clearSessionCacheOnIdentityChange(queryClient: QueryClient) {
   void queryClient.cancelQueries();
   queryClient.clear();
 }
-
