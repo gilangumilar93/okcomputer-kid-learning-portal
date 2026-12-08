@@ -1,4 +1,5 @@
 import type { LessonQuestion } from "../../db/schema.js";
+import { PHONICS_LESSONS } from "../../contracts/phonics.js";
 import { AGE_FIVE_LESSONS, type ParentGuide } from "./age-five.js";
 
 export type CurriculumLesson = {
@@ -11,7 +12,7 @@ export type CurriculumLesson = {
   questions: LessonQuestion[];
 };
 
-const parentGuides = new Map(AGE_FIVE_LESSONS.map(({ curriculumKey, guide }) => [curriculumKey, guide]));
+const parentGuides = new Map([...AGE_FIVE_LESSONS, ...PHONICS_LESSONS].map(({ curriculumKey, guide }) => [curriculumKey, guide]));
 
 export function parentGuideFor(curriculumKey: string | null): ParentGuide | null {
   return curriculumKey ? parentGuides.get(curriculumKey) ?? null : null;
@@ -19,6 +20,10 @@ export function parentGuideFor(curriculumKey: string | null): ParentGuide | null
 
 export const CURRICULUM: CurriculumLesson[] = [
   ...AGE_FIVE_LESSONS.map(({ guide, ...lesson }) => {
+    void guide;
+    return lesson;
+  }),
+  ...PHONICS_LESSONS.map(({ guide, ...lesson }) => {
     void guide;
     return lesson;
   }),

@@ -1,8 +1,13 @@
+import { PHONICS_LESSONS } from "@contracts/phonics";
+import { SUBJECT_LABEL } from "@contracts/learning";
+
 const SESSION_KEY = "kidspark.local-demo.session";
 const KIDS_KEY = "kidspark.local-demo.kids";
+const PROGRESS_KEY = "kidspark.local-demo.progress";
 
 export const LOCAL_DEMO_SESSION_EVENT = "kidspark:local-demo-session";
 export const LOCAL_DEMO_KIDS_EVENT = "kidspark:local-demo-kids";
+export const LOCAL_DEMO_PROGRESS_EVENT = "kidspark:local-demo-progress";
 
 export function isLocalDemoEnabled() {
   return import.meta.env.VITE_LOCAL_DEMO === "true";
@@ -58,6 +63,7 @@ export const localDemoLessons = [
       { prompt: "What lights up Earth during the day?", visual: "☀️", options: ["Moon", "Sun", "Stars"], answer: 1 },
     ],
   },
+  ...PHONICS_LESSONS.map((lesson, index) => ({ ...lesson, id: index + 4 })),
 ];
 
 export type LocalDemoKid = {
@@ -129,4 +135,60 @@ export function addLocalDemoKid(name: string, avatar: string) {
 
   window.localStorage.setItem(KIDS_KEY, JSON.stringify([...kids, kid]));
   window.dispatchEvent(new Event(LOCAL_DEMO_KIDS_EVENT));
+  return kid;
+}
+
+export type LocalDemoAttempt = {
+  attemptId: string;
+  kidId: number;
+  lessonId: number;
+  correct: number;
+  total: number;
+  completedAt: string;
+};
+
+function isLocalDemoAttempt(value: unknown): value is LocalDemoAttempt {
+  if (!value || typeof value !== "object") return false;
+  const attempt = value as Record<string, unknown>;
+  return typeof attempt.attemptId === "string" && Number.isInteger(attempt.kidId) &&
+    Number.isInteger(attempt.lessonId) && Number.isInteger(attempt.correct) &&
+    Number.isInteger(attempt.total) && typeof attempt.completedAt === "string";
+}
+
+function readLocalDemoAttempts(): LocalDemoAttempt[] {
+  if (!isLocalDemoEnabled() || typeof window === "undefined") return [];
+  try {
+    const saved = window.localStorage.getItem(PROGRESS_KEY);
+    if (!saved) return [];
+    const parsed: unknown = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed.filter(isLocalDemoAttempt) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function getLocalDemoAttempts(kidId: number): LocalDemoAttempt[] {
+  return readLocalDemoAttempts()
+    .filter((attempt) => attempt.kidId === kidId)
+    .sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+}
+
+export function saveLocalDemoAttempt(input: Omit<LocalDemoAttempt, "completedAt">) {
+  if (!isLocalDemoEnabled() || typeof window === "undefined") return;
+  const attempts = readLocalDemoAttempts();
+  if (attempts.some((attempt) => attempt.attemptId === input.attemptId)) return;
+  attempts.push({ ...input, completedAt: new Date().toISOString() });
+  window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(attempts));
+  window.dispatchEvent(new Event(LOCAL_DEMO_PROGRESS_EVENT));
+}
+
+export function getLocalDemoLearningPlan(kidId: number) {
+  const byLesson = new Map<number, { id: number; key: string | null; subject: keyof typeof SUBJECT_LABEL }>();
+  for (const attempt of getLocalDemoAttempts(kidId)) {
+    const lesson = localDemoLessons.find((entry) => entry.id === attempt.lessonId);
+    if (!lesson) continue;
+    const key = "curriculumKey" in lesson ? lesson.curriculumKey : null;
+    byLesson.set(lesson.id, { id: lesson.id, key, subject: lesson.subject });
+  }
+  return { mode: "guided" as const, entries: [...byLesson.values()] };
 }
