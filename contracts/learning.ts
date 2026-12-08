@@ -5,7 +5,7 @@ export type LearningMode = (typeof MODES)[number];
 
 export const TRACKS = {
   math: ["math-count-the-stars", "math-count-it-once", "math-one-for-each", "math-more-fewer-same", "math-join-groups", "math-snack-share"],
-  english: ["english-hello-goodbye", "english-clap-tap-wave", "english-word-beats", "english-first-sounds", "english-rhyme-time"],
+  english: ["english-hello-goodbye", "english-clap-tap-wave", "english-word-beats", "english-first-sounds", "english-rhyme-time", "english-sound-to-letter", "english-blend-the-sounds", "english-change-a-sound"],
   science: ["science-plant-detective", "science-window-weather-watch", "science-where-did-my-shadow-go", "science-which-one-bends", "science-push-and-pull"],
   coding: [ROBOT_PATH_KEY, FIX_ROBOT_KEY],
 } satisfies Record<string, string[]>;

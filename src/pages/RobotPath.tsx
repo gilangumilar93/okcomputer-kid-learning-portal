@@ -93,25 +93,25 @@ function PuzzleRound({ puzzle, isLast, onDone }: { puzzle: RobotLesson["puzzles"
   );
 }
 
-export default function RobotPath({ lessonId, parentId, lesson }: { lessonId: number; parentId: number; lesson: RobotLesson }) {
+export default function RobotPath({ lessonId, parentId, kidId, kidName, lesson }: { lessonId: number; parentId: number; kidId: number; kidName: string; lesson: RobotLesson }) {
   const [routes, setRoutes] = useState<Direction[][]>([]);
   const attemptId = useRef<string | null>(null);
   const utils = trpc.useUtils();
   const complete = trpc.kidspark.completeRobotPath.useMutation({
     onSuccess: () => {
-      void utils.kidspark.parentHistory.invalidate({ parentId });
-      void utils.kidspark.learningPlan.invalidate({ parentId });
+      void utils.kidspark.parentHistory.invalidate({ parentId, kidId });
+      void utils.kidspark.learningPlan.invalidate({ parentId, kidId });
     },
   });
   const save = (solutions: Direction[][]) => {
     attemptId.current ??= crypto.randomUUID();
-    complete.mutate({ lessonId, attemptId: attemptId.current, routes: solutions });
+    complete.mutate({ kidId, lessonId, attemptId: attemptId.current, routes: solutions });
   };
   return (
     <main className="mx-auto max-w-xl space-y-4 p-4 text-center">
       <Link className="text-indigo-700 underline" to="/learn">Back to lessons</Link>
       <section className="space-y-4 rounded-3xl border border-indigo-100 bg-white p-4 shadow-sm sm:p-8">
-        <p className="font-semibold text-indigo-700">Arsyila · Coding for Kids · Level {lesson.level}</p>
+        <p className="font-semibold text-indigo-700">For {kidName} · Arsyila · Coding for Kids · Level {lesson.level}</p>
         <h1 className="text-3xl font-bold">{lesson.title}</h1>
         {routes.length < lesson.puzzles.length ? (
           <>

@@ -45,9 +45,9 @@ Set `OWNER_FIREBASE_UID` to the administrator's Firebase UID. The backend assign
 
 The old sign-in provider's user IDs are not Firebase UIDs. Existing user rows and their linked family data are preserved by the schema change, but will not automatically attach to a newly created Firebase account. If the production database already contains families, verify each account and replace its existing `union_id` with that user's Firebase UID before they sign in with Firebase. Do not link accounts from an unverified email address alone.
 
-### Parent progress
+### Parent and child progress
 
-A single parent account owns one recent lesson history. No child profile is required. Apply the schema to an isolated staging database using `npm run db:push`, then run `npm run db:seed` with the same database URL. The `parent_lesson_attempts` table is additive. The twelve age-five lessons (four each in Math, Science, and English) and three original samples receive stable keys. The age-five lessons include a parent read-aloud activity and feedback after each question. Rerunning the seed updates those keyed lessons without changing their IDs or modifying unkeyed lessons; it does not backfill lessons inserted by older seed scripts.
+Each parent can add child profiles and switch between them in the Parent Dashboard or Learning Map. Lesson history and guided-path unlocks are saved per child. Older attempts remain unassigned and appear separately as earlier family progress. For a staging database, run `npm run db:push` and then `npm run db:seed` with the same `DATABASE_URL` before testing this feature. The schema adds a nullable child ID so existing attempts are preserved. The seed includes the age-five lessons, original samples, and three English phonics lessons. Phonics lessons include parent activities, question feedback, and a read-aloud button using the browser’s built-in speech feature. Rerunning the seed updates keyed lessons without changing their IDs or modifying unkeyed lessons.
 
 Staging release gate: sign in as a test parent, finish a seeded lesson, check that it appears on the dashboard after signing out and back in, then sign in as a second test parent and verify they start with an empty history. Use fictional data only until this passes. Demo mode displays scores without saving them.
 
