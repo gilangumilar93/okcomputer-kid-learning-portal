@@ -47,7 +47,7 @@ The old sign-in provider's user IDs are not Firebase UIDs. Existing user rows an
 
 ### Parent and child progress
 
-Each parent can add child profiles and switch between them in the Parent Dashboard or Learning Map. Lesson history and guided-path unlocks are saved per child. Older attempts remain unassigned and appear separately as earlier family progress. For a staging database, run `npm run db:push` and then `npm run db:seed` with the same `DATABASE_URL` before testing this feature. The schema adds a nullable child ID so existing attempts are preserved. The seed includes the age-five lessons, original samples, and three English phonics lessons. Phonics lessons include parent activities, question feedback, and a read-aloud button using the browser’s built-in speech feature. Rerunning the seed updates keyed lessons without changing their IDs or modifying unkeyed lessons.
+Each parent can add child profiles and switch between them in the Parent Dashboard or Learning Map. Lesson history and guided-path unlocks are saved per child. Older attempts remain unassigned and appear separately as earlier family progress. For an existing database, run `npm run db:upgrade-child-progress` and then `npm run db:seed` with the same `DATABASE_URL` before deploying this feature. The upgrade adds a nullable child ID and index without changing existing attempts. The seed includes the age-five lessons, original samples, and three English phonics lessons. Phonics lessons include parent activities, question feedback, and a read-aloud button using the browser’s built-in speech feature. Rerunning the seed updates keyed lessons without changing their IDs or modifying unkeyed lessons.
 
 Staging release gate: sign in as a test parent, finish a seeded lesson, check that it appears on the dashboard after signing out and back in, then sign in as a second test parent and verify they start with an empty history. Use fictional data only until this passes. Demo mode displays scores without saving them.
 
@@ -80,6 +80,7 @@ Do not put the Admin SDK private key or database credentials in GitHub or `VITE_
 | `npm run build` | Build the frontend and server bundle |
 | `npm run start` | Run the production server |
 | `npm run db:push` | Push the Drizzle schema to MySQL |
+| `npm run db:upgrade-child-progress` | Add child-scoped lesson history to an existing database |
 | `npm run db:seed` | Insert or update the built-in curriculum in the selected database |
 | `npm run lint` | Run ESLint |
 | `npm run test` | Run Vitest |
