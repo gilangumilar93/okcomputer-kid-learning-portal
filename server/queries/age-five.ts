@@ -542,5 +542,140 @@ export const AGE_FIVE_LESSONS: (CurriculumLesson & { guide: ParentGuide })[] = [
       "goal": "Hear the first sound in a word, without needing to read.",
       "activity": "Stretch the first sounds in “mmm-oon” and “sss-un.” Say “milk” and “soup” the same way. Touch your tummy for mmm and move a finger like a snake for sss. Focus on the sound, not the letter name."
     }
-  }
+  },
+  {
+    "curriculumKey": "math-snack-share",
+    "subject": "math",
+    "title": "Snack Share",
+    "subtitle": "Take away objects and count how many are left.",
+    "emoji": "🍎",
+    "sortOrder": 24,
+    "questions": [
+      {
+        "prompt": "Three paper apples. Give one away. How many are left?",
+        "options": [
+          "One",
+          "Two",
+          "Three"
+        ],
+        "answer": 1,
+        "feedback": "Move one away. Count the two that are still there."
+      },
+      {
+        "prompt": "Four paper apples. Give two away. How many are left?",
+        "options": [
+          "Two",
+          "Three",
+          "Four"
+        ],
+        "answer": 0,
+        "feedback": "Move two away, then touch and count the two left."
+      },
+      {
+        "prompt": "Five paper apples. Give two away. How many are left?",
+        "options": [
+          "Two",
+          "Four",
+          "Three"
+        ],
+        "answer": 2,
+        "feedback": "Count only the apples still on your side. There are three."
+      }
+    ],
+    "guide": {
+      "minutes": 6,
+      "goal": "Take away objects and count how many are left.",
+      "activity": "Cut five large apple shapes from paper. Ask your child to slide the apples they give away to the other side of the table, then count the ones left. Try the same problem with the apples spread apart."
+    }
+  },
+  {
+    "curriculumKey": "english-rhyme-time",
+    "subject": "english",
+    "title": "Rhyme Time",
+    "subtitle": "Listen for words that end with the same sound.",
+    "emoji": "🎵",
+    "sortOrder": 25,
+    "questions": [
+      {
+        "prompt": "Listen: cat. Which word rhymes with cat?",
+        "options": [
+          "Sun",
+          "Cup",
+          "Hat"
+        ],
+        "answer": 2,
+        "feedback": "Cat and hat end with the same sound."
+      },
+      {
+        "prompt": "Listen: bed. Which word rhymes with bed?",
+        "options": [
+          "Red",
+          "Fish",
+          "Moon"
+        ],
+        "answer": 0,
+        "feedback": "Say bed and red aloud. Hear the same ending."
+      },
+      {
+        "prompt": "Listen: frog. Which word rhymes with frog?",
+        "options": [
+          "Tree",
+          "Log",
+          "Ball"
+        ],
+        "answer": 1,
+        "feedback": "Frog and log rhyme. The start can be different."
+      }
+    ],
+    "guide": {
+      "minutes": 6,
+      "goal": "Listen for words that end with the same sound.",
+      "activity": "Read the words aloud without showing the screen first. Say “cat, hat” and stretch the ending gently. Then ask which word sounds like the end of “bed.” Let your child listen again, point, or say the word."
+    }
+  },
+  {
+    "curriculumKey": "science-push-and-pull",
+    "subject": "science",
+    "title": "Push and Pull",
+    "subtitle": "Try a gentle push and pull and compare what moves.",
+    "emoji": "🚗",
+    "sortOrder": 26,
+    "questions": [
+      {
+        "prompt": "You move a toy away with your hand. What did you do?",
+        "options": [
+          "Pushed it",
+          "Pulled it",
+          "Left it still"
+        ],
+        "answer": 0,
+        "feedback": "A push can move a toy away from you."
+      },
+      {
+        "prompt": "You bring the toy closer with your hand. What did you do?",
+        "options": [
+          "Pushed it",
+          "Pulled it",
+          "Let it sit"
+        ],
+        "answer": 1,
+        "feedback": "A pull can bring something closer."
+      },
+      {
+        "prompt": "What should stay the same when you compare two pushes?",
+        "options": [
+          "Change the toy",
+          "Change the floor",
+          "Use the same toy on the same floor"
+        ],
+        "answer": 2,
+        "feedback": "If only the push changes, it is easier to compare what happened."
+      }
+    ],
+    "guide": {
+      "minutes": 6,
+      "goal": "Try a gentle push and pull and compare what moves.",
+      "activity": "On a clear level floor, use one large toy that rolls. Predict what will happen with a gentle push. Try two gentle pushes of different strengths from the same line. Compare where the toy stops, then pull it back by hand. Keep the same toy and floor."
+    }
+  },
 ];

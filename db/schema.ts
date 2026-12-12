@@ -51,6 +51,7 @@ export type Lesson = typeof lessons.$inferSelect;
 
 export type LessonQuestion = {
   prompt: string;
+  spokenPrompt?: string;
   visual?: string;
   feedback?: string;
   options: string[];
@@ -73,6 +74,8 @@ export type Progress = typeof progress.$inferSelect;
 export const parentLessonAttempts = mysqlTable("parent_lesson_attempts", {
   id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
   parentId: bigint("parent_id", { mode: "number", unsigned: true }).notNull(),
+  // Nullable for historical family progress recorded before child profiles were selected.
+  kidId: bigint("kid_id", { mode: "number", unsigned: true }),
   lessonId: bigint("lesson_id", { mode: "number", unsigned: true }).notNull(),
   attemptId: varchar("attempt_id", { length: 36 }).notNull(),
   correct: int("correct").notNull(),
@@ -81,6 +84,7 @@ export const parentLessonAttempts = mysqlTable("parent_lesson_attempts", {
 }, (table) => [
   uniqueIndex("parent_attempt_unique").on(table.parentId, table.attemptId),
   index("parent_history_order").on(table.parentId, table.completedAt, table.id),
+  index("parent_kid_history_order").on(table.parentId, table.kidId, table.completedAt, table.id),
 ]);
 
 export const parentLearningSettings = mysqlTable("parent_learning_settings", {

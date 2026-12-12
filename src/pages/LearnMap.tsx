@@ -4,26 +4,43 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ChildSelector } from "@/components/ChildSelector";
 import { useAuth } from "@/hooks/useAuth";
+import { useFamilyKids } from "@/hooks/useFamilyKids";
 import { trpc } from "@/providers/trpc-client";
-import { isLocalDemoEnabled, localDemoLessons } from "@/lib/local-demo";
+import { getLocalDemoLearningPlan, isLocalDemoEnabled, localDemoLessons } from "@/lib/local-demo";
 
 export default function LearnMap() {
   const localDemo = isLocalDemoEnabled();
   const auth = useAuth();
+  const family = useFamilyKids(auth.user?.id);
   const query = trpc.kidspark.lessons.useQuery(undefined, { enabled: !localDemo && auth.isAuthenticated });
   const parentId = auth.user?.id;
-  const plan = trpc.kidspark.learningPlan.useQuery({ parentId: parentId ?? 0 }, { enabled: !localDemo && auth.isAuthenticated && parentId !== undefined });
-  const completedKeys = new Set(plan.data?.entries.flatMap(({ key }) => key ? [key] : []));
-  const completedIds = new Set(plan.data?.entries.map(({ id }) => id));
+  const kidId = family.activeKid?.id;
+  const plan = trpc.kidspark.learningPlan.useQuery(
+    { parentId: parentId ?? 0, kidId: kidId ?? 0 },
+    { enabled: !localDemo && auth.isAuthenticated && parentId !== undefined && kidId !== undefined },
+  );
+  const demoPlan = localDemo && kidId !== undefined ? getLocalDemoLearningPlan(kidId) : undefined;
+  const entries = localDemo ? demoPlan?.entries : plan.data?.entries;
+  const mode = localDemo ? "free" : plan.data?.mode ?? "guided";
+  const completedKeys = new Set(entries?.flatMap(({ key }) => key ? [key] : []));
+  const completedIds = new Set(entries?.map(({ id }) => id));
   const lessons = localDemo ? localDemoLessons : query.data;
-  const isLoading = !localDemo && (query.isLoading || plan.isLoading);
+  const isLoading = !localDemo && (query.isLoading || family.isLoading || (!!kidId && plan.isLoading));
   const [subject, setSubject] = useState<"all" | keyof typeof SUBJECT_LABEL>("all");
 
   if (!localDemo && auth.isLoading) return <p className="p-8 text-center">Checking sign-in…</p>;
   if (!localDemo && !auth.isAuthenticated) return (
     <div className="p-8 text-center">
       <Button asChild><Link to="/login">Sign in to start learning</Link></Button>
+    </div>
+  );
+  if (family.isError) return <p className="p-8 text-center" role="alert">Child profiles couldn’t be loaded.</p>;
+  if (!family.isLoading && !family.activeKid) return (
+    <div className="space-y-3 p-8 text-center">
+      <p>Add a child profile before starting a learning path.</p>
+      <Button asChild><Link to="/parent">Open Parent Dashboard</Link></Button>
     </div>
   );
 
@@ -34,7 +51,7 @@ export default function LearnMap() {
       <header className="px-6 py-4 flex items-center justify-between border-b bg-white/70 backdrop-blur">
         <Link to="/" className="text-xl font-bold text-indigo-700">← Arsyila</Link>
         <h1 className="text-2xl font-bold">Learning Map</h1>
-        <div />
+        <ChildSelector kids={family.kids} activeKid={family.activeKid} onChange={family.selectKid} />
       </header>
 
       <main className="container mx-auto px-4 py-8">
@@ -62,7 +79,7 @@ export default function LearnMap() {
               const key = "curriculumKey" in lesson ? lesson.curriculumKey : null;
               const level = key ? TRACKS[lesson.subject].indexOf(key) + 1 : 0;
               const done = completedIds.has(lesson.id);
-              const open = localDemo || lessonAccess(key, plan.data?.mode ?? "guided", completedKeys);
+              const open = localDemo || lessonAccess(key, mode, completedKeys);
               return (
               <Card key={lesson.id} className="hover:shadow-lg transition">
                 <CardHeader>
