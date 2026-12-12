@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isLocalDemoEnabled, startLocalDemoSession } from "@/lib/local-demo";
 import { firebaseAuth, firebaseAuthConfigured } from "@/lib/firebase";
-import { trpc } from "@/providers/trpc-client";
+import { createAccountClient } from "@/lib/account-session";
 
 type FormMode = "sign-in" | "create-account";
 
@@ -51,8 +51,6 @@ export default function Login() {
   const navigate = useNavigate();
   const localDemo = isLocalDemoEnabled();
   const familyOnly = import.meta.env.VITE_FAMILY_ONLY === "true";
-  const syncAccount = trpc.auth.sync.useMutation();
-  const utils = trpc.useUtils();
   const [mode, setMode] = useState<FormMode>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -73,8 +71,8 @@ export default function Login() {
     }
 
     await user.getIdToken(true);
-    await syncAccount.mutateAsync();
-    await utils.auth.me.invalidate();
+    await createAccountClient(user, () => auth.currentUser).auth.sync.mutate();
+    if (auth.currentUser !== user) return;
     navigate("/");
   };
 
@@ -178,24 +176,16 @@ export default function Login() {
             </p>
           ) : (
             <>
-              {!familyOnly && (
-                <>
-                  <Button
-                    className="w-full"
-                    variant="outline"
-                    onClick={handleGoogleSignIn}
-                    disabled={busy}
-                  >
-                    Continue with Google
-                  </Button>
-
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    <span className="h-px flex-1 bg-border" />
-                    <span>OR USE EMAIL</span>
-                    <span className="h-px flex-1 bg-border" />
-                  </div>
-                </>
-              )}
+              {!familyOnly && <>
+                <Button className="w-full" variant="outline" onClick={handleGoogleSignIn} disabled={busy}>
+                  Continue with Google
+                </Button>
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <span className="h-px flex-1 bg-border" />
+                  <span>OR USE EMAIL</span>
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+              </>}
 
               <form className="space-y-4" onSubmit={handleEmailSubmit}>
                 <div className="space-y-2">
@@ -231,18 +221,16 @@ export default function Login() {
               </form>
 
               <div className="flex items-center justify-between text-sm">
-                {!familyOnly && (
-                  <button
-                    className="text-sky-700 underline underline-offset-4"
-                    type="button"
-                    onClick={() => {
-                      setMessage("");
-                      setMode(mode === "sign-in" ? "create-account" : "sign-in");
-                    }}
-                  >
-                    {mode === "sign-in" ? "Create an account" : "Back to sign in"}
-                  </button>
-                )}
+                {!familyOnly && <button
+                  className="text-sky-700 underline underline-offset-4"
+                  type="button"
+                  onClick={() => {
+                    setMessage("");
+                    setMode(mode === "sign-in" ? "create-account" : "sign-in");
+                  }}
+                >
+                  {mode === "sign-in" ? "Create an account" : "Back to sign in"}
+                </button>}
                 {mode === "sign-in" && (
                   <button
                     className="text-sky-700 underline underline-offset-4"

@@ -53,21 +53,21 @@ function PlayRound({ round, last, onNext }: { round: StarRound; last: boolean; o
   );
 }
 
-export default function CountTheStars({ lessonId, parentId }: { lessonId: number; parentId: number }) {
+export default function CountTheStars({ lessonId, parentId, kidId }: { lessonId: number; parentId: number; kidId: number }) {
   const [choices, setChoices] = useState<number[]>([]);
   const attemptId = useRef<string | null>(null);
   const utils = trpc.useUtils();
   const completion = trpc.kidspark.completeParentLesson.useMutation({
     onSuccess: () => {
-      void utils.kidspark.parentHistory.invalidate({ parentId });
-      void utils.kidspark.learningPlan.invalidate({ parentId });
+      void utils.kidspark.parentHistory.invalidate({ parentId, kidId });
+      void utils.kidspark.learningPlan.invalidate({ parentId, kidId });
     },
   });
   const round = COUNT_STARS_ROUNDS[choices.length];
   const total = COUNT_STARS_ROUNDS.length;
   const save = (answers: number[]) => {
     attemptId.current ??= crypto.randomUUID();
-    completion.mutate({ lessonId, answers, attemptId: attemptId.current });
+    completion.mutate({ kidId, lessonId, answers, attemptId: attemptId.current });
   };
   const next = (choice: number) => {
     const answers = [...choices, choice];

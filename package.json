@@ -16,7 +16,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
-    "db:seed": "esbuild db/seed.ts --platform=node --bundle --packages=external --format=esm --tsconfig=tsconfig.server.json --outfile=node_modules/.cache/okcomputer/seed.mjs && node node_modules/.cache/okcomputer/seed.mjs"
+    "db:seed": "esbuild db/seed.ts --platform=node --bundle --packages=external --format=esm --tsconfig=tsconfig.server.json --outfile=node_modules/.cache/okcomputer/seed.mjs && node node_modules/.cache/okcomputer/seed.mjs",
+    "db:upgrade-child-progress": "esbuild db/upgrade-child-progress.ts --platform=node --bundle --packages=external --format=esm --tsconfig=tsconfig.server.json --outfile=node_modules/.cache/okcomputer/upgrade-child-progress.mjs && node node_modules/.cache/okcomputer/upgrade-child-progress.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "2.0.78",

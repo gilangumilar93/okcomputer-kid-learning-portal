@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
-import { kids, lessons, progress } from "../../db/schema.js";
+import { kids, lessons, parentLessonAttempts, progress } from "../../db/schema.js";
 import { parentGuideFor } from "./curriculum.js";
 import { getDb } from "./connection.js";
 
@@ -20,7 +20,7 @@ type NewProgress = {
   durationSec: number;
 };
 
-async function findOwnedKid(parentId: number, kidId: number) {
+export async function findOwnedKid(parentId: number, kidId: number) {
   const [kid] = await getDb()
     .select({ id: kids.id })
     .from(kids)
@@ -49,6 +49,10 @@ export async function deleteKid(parentId: number, kidId: number) {
 
   // The schema has no database-level cascade, so remove progress explicitly.
   await getDb().delete(progress).where(eq(progress.kidId, kidId));
+  await getDb().delete(parentLessonAttempts).where(and(
+    eq(parentLessonAttempts.parentId, parentId),
+    eq(parentLessonAttempts.kidId, kidId),
+  ));
   await getDb()
     .delete(kids)
     .where(and(eq(kids.id, kidId), eq(kids.parentId, parentId)));
